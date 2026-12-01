@@ -8,6 +8,7 @@ export type Device = {
   serial_number: string | null;
   color: string | null;
   storage?: string | null;
+  physical_condition?: string | null;
   condition: string | null;
   physical_condition?: string | null;
   accessories: string | null;
