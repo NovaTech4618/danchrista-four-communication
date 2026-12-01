@@ -10,7 +10,6 @@ export type Device = {
   storage?: string | null;
   physical_condition?: string | null;
   condition: string | null;
-  physical_condition?: string | null;
   accessories: string | null;
   problem: string;
   created_at: string;
