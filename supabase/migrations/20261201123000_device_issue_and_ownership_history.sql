@@ -66,7 +66,7 @@ begin
   update public.devices set customer_id=p_new_customer_id,ownership_status='customer_owned' where id=p_related_device_id and company_id=v_company;
  end if;
  insert into public.device_events(company_id,branch_id,device_id,related_device_id,event_type,title,details,previous_customer_id,new_customer_id,created_by)
- values(v_company,v_branch,p_device_id,p_related_device_id,p_event_type,btrim(p_title),nullif(btrim(coalesce(p_details,'')),''),v_old_customer,p_new_customer_id,v_user) returning id into v_event_id;
+ values(v_company,v_branch,p_device_id,p_related_device_id,p_event_type,btrim(p_title),nullif(btrim(coalesce(p_details,'')),''),v_old_customer,case when p_event_type='swap' then null else p_new_customer_id end,v_user) returning id into v_event_id;
  if p_event_type='swap' then
   insert into public.device_events(company_id,branch_id,device_id,related_device_id,event_type,title,details,previous_customer_id,new_customer_id,created_by)
   values(v_company,v_branch,p_related_device_id,p_device_id,'swap','Received as replacement','This phone was assigned as the replacement device.',v_replacement_customer,p_new_customer_id,v_user);
