@@ -19,8 +19,10 @@ export default function SalesPage() {
 
   useEffect(() => { void staffService.getMyRole().then(({ data }) => setMyRole(data)); void saleService.getSales().then(({ data }) => setSales((data ?? []) as any[])); }, []);
 
-  function handleSaleCompleted() {
+  async function handleSaleCompleted() {
     setRefreshKey((prev) => prev + 1);
+    const { data } = await saleService.getSales();
+    setSales((data ?? []) as any[]);
   }
 
   return (
