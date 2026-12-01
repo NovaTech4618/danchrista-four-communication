@@ -56,7 +56,8 @@ grant select on public.device_events,public.device_sale_links to authenticated;
 
 create or replace function public.record_device_event(p_device_id uuid,p_event_type text,p_title text,p_details text default null,p_related_device_id uuid default null,p_new_customer_id uuid default null)
 returns uuid language plpgsql security definer set search_path=public as $$
-declare v_user uuid:=auth.uid(); v_company uuid; v_old_customer uuid; v_replacement_customer uuid; v_branch uuid; v_event_id uuid;
+declare
+ v_user uuid:=auth.uid(); v_company uuid; v_old_customer uuid; v_replacement_customer uuid; v_event_id uuid;
 begin
  if v_user is null then raise exception 'Authentication required'; end if;
  v_company:=public.get_my_company_id();
@@ -67,7 +68,6 @@ begin
  if nullif(btrim(coalesce(p_title,'')),'') is null then raise exception 'A title is required'; end if;
  select customer_id into v_old_customer from public.devices where id=p_device_id and company_id=v_company for update;
  if not found then raise exception 'Phone record not found'; end if;
- select ub.branch_id into v_branch from public.user_branches ub join public.branches b on b.id=ub.branch_id and b.company_id=v_company where ub.profile_id=v_user order by ub.created_at asc limit 1;
  if p_event_type='ownership_transfer' then
   if p_new_customer_id is null or not exists(select 1 from public.customers where id=p_new_customer_id and company_id=v_company) then raise exception 'Choose a valid new customer'; end if;
   update public.devices set customer_id=p_new_customer_id,ownership_status='customer_owned' where id=p_device_id and company_id=v_company;
@@ -80,10 +80,10 @@ begin
   update public.devices set customer_id=p_new_customer_id,ownership_status='customer_owned' where id=p_related_device_id and company_id=v_company;
  end if;
  insert into public.device_events(company_id,branch_id,device_id,related_device_id,event_type,title,details,previous_customer_id,new_customer_id,created_by)
- values(v_company,v_branch,p_device_id,p_related_device_id,p_event_type,btrim(p_title),nullif(btrim(coalesce(p_details,'')),''),v_old_customer,case when p_event_type='swap' then null else p_new_customer_id end,v_user) returning id into v_event_id;
+ values(v_company,null,p_device_id,p_related_device_id,p_event_type,btrim(p_title),nullif(btrim(coalesce(p_details,'')),''),v_old_customer,case when p_event_type='swap' then null else p_new_customer_id end,v_user) returning id into v_event_id;
  if p_event_type='swap' then
   insert into public.device_events(company_id,branch_id,device_id,related_device_id,event_type,title,details,previous_customer_id,new_customer_id,created_by)
-  values(v_company,v_branch,p_related_device_id,p_device_id,'swap','Received as replacement','This phone was assigned as the replacement device.',v_replacement_customer,p_new_customer_id,v_user);
+  values(v_company,null,p_related_device_id,p_device_id,'swap','Received as replacement','This phone was assigned as the replacement device.',v_replacement_customer,p_new_customer_id,v_user);
  end if;
  return v_event_id;
 end; $$;
