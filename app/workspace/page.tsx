@@ -10,6 +10,7 @@ import { saleService } from "@/services/saleService";
 import { inventoryService } from "@/services/inventoryService";
 import { businessOperationsService } from "@/services/businessOperationsService";
 import { repairService } from "@/services/repairService";
+import { supabase } from "@/lib/supabase";
 import type { Sale } from "@/types/sale";
 import type { InventoryItem } from "@/types/inventory";
 import {
@@ -29,12 +30,19 @@ function greeting() {
 }
 
 type RepairSummary = { id: string; status: string; issue?: string | null; created_at?: string; devices?: { brand?: string; model?: string; customers?: { full_name?: string } | null } | null };
+type RecentActivity = { id: string; title: string; description: string; occurredAt: string; href?: string; kind: "repair" | "stock" | "money" };
+type ActivityRepairRow = { id: string; repair_id: string; to_status: string; changed_at: string; repairs?: { devices?: { brand?: string | null; model?: string | null; customers?: { full_name?: string | null } | { full_name?: string | null }[] | null } | { brand?: string | null; model?: string | null; customers?: { full_name?: string | null } | { full_name?: string | null }[] | null }[] | null } | null };
+type ActivityStockRow = { id: string; movement_type: string; quantity: number; created_at: string; inventory?: { item_name?: string | null } | { item_name?: string | null }[] | null };
+type ActivityMoneyRow = { id: string; direction: "in" | "out"; amount: number | string; description: string; occurred_at: string };
 
 export default function WorkspacePage() {
   const [role, setRole] = useState<StaffRole | null>(null);
   const [welcome, setWelcome] = useState("Welcome back");
   const [today, setToday] = useState("");
   const [repairs, setRepairs] = useState<RepairSummary[]>([]);
+  const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([]);
+  const [activityLoading, setActivityLoading] = useState(true);
+  const [activityFailed, setActivityFailed] = useState(false);
   const [overview, setOverview] = useState({
     salesToday: 0, salesTodayCount: 0, lowStock: 0,
     customerOutstanding: 0, loading: true, salesFailed: false,
@@ -90,6 +98,47 @@ export default function WorkspacePage() {
       });
     }
     void loadOverview();
+    return () => { active = false; };
+  }, [role]);
+
+  useEffect(() => {
+    if (!role) return;
+    let active = true;
+    async function loadRecentActivity() {
+      setActivityLoading(true);
+      const [repairResult, stockResult, moneyResult] = await Promise.all([
+        hasPermission(role!, "repairs")
+          ? supabase.from("repair_status_history").select("id, repair_id, to_status, changed_at, repairs(devices(brand, model, customers(full_name)))").order("changed_at", { ascending: false }).limit(8)
+          : Promise.resolve({ data: [], error: null }),
+        hasPermission(role!, "inventory")
+          ? supabase.from("inventory_stock_movements").select("id, movement_type, quantity, created_at, inventory(item_name)").order("created_at", { ascending: false }).limit(8)
+          : Promise.resolve({ data: [], error: null }),
+        hasPermission(role!, "payments")
+          ? supabase.from("financial_transactions").select("id, direction, amount, description, occurred_at").order("occurred_at", { ascending: false }).limit(8)
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (!active) return;
+      const next: RecentActivity[] = [];
+      for (const row of (repairResult.data ?? []) as ActivityRepairRow[]) {
+        const device = Array.isArray(row.repairs?.devices) ? row.repairs?.devices[0] : row.repairs?.devices;
+        const customer = Array.isArray(device?.customers) ? device?.customers[0] : device?.customers;
+        const model = [device?.brand, device?.model].filter(Boolean).join(" ") || "Phone repair";
+        next.push({ id: "repair-" + row.id, kind: "repair", title: "Repair moved to " + row.to_status, description: model + (customer?.full_name ? " · " + customer.full_name : ""), occurredAt: row.changed_at, href: "/repairs/" + row.repair_id });
+      }
+      for (const row of (stockResult.data ?? []) as ActivityStockRow[]) {
+        const item = Array.isArray(row.inventory) ? row.inventory[0] : row.inventory;
+        const quantity = Math.abs(Number(row.quantity));
+        next.push({ id: "stock-" + row.id, kind: "stock", title: (item?.item_name ?? "Stock item") + " movement", description: quantity + " unit" + (quantity === 1 ? "" : "s") + " · " + String(row.movement_type).replaceAll("_", " "), occurredAt: row.created_at, href: "/inventory" });
+      }
+      for (const row of (moneyResult.data ?? []) as ActivityMoneyRow[]) {
+        next.push({ id: "money-" + row.id, kind: "money", title: row.direction === "in" ? "Money received" : "Business payment recorded", description: row.description + " · " + money(Number(row.amount) || 0), occurredAt: row.occurred_at });
+      }
+      next.sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime());
+      setRecentActivity(next.slice(0, 5));
+      setActivityFailed(Boolean(repairResult.error || stockResult.error || moneyResult.error));
+      setActivityLoading(false);
+    }
+    void loadRecentActivity();
     return () => { active = false; };
   }, [role]);
 
@@ -150,6 +199,19 @@ export default function WorkspacePage() {
               <div><h3 className="text-sm font-bold text-[#203a32]">{title}</h3><p className="mt-1 text-xs leading-5 text-[#74837e]">{detail}</p></div>
             </Link>)}
           </div>}
+        </section>
+
+        <section aria-labelledby="recent-activity-heading" className="overflow-hidden rounded-2xl border border-[#dfe6df] bg-white shadow-sm">
+          <div className="flex items-center justify-between border-b border-[#edf0ed] px-4 py-4 sm:px-5">
+            <div><p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#1d6a54]">Recorded updates</p><h2 id="recent-activity-heading" className="mt-1 font-heading text-lg font-bold text-[#182a28]">Recent activity</h2></div>
+            {hasPermission(role, "staff") && <Link href="/activity" className="inline-flex items-center gap-1 text-xs font-bold text-[#1d6a54]">Full history <ArrowRight className="size-3.5" /></Link>}
+          </div>
+          {activityLoading ? <div className="space-y-3 p-4" aria-busy="true"><div className="h-12 animate-pulse rounded-xl bg-[#f2f5f2]" /><div className="h-12 animate-pulse rounded-xl bg-[#f2f5f2]" /></div>
+            : recentActivity.length === 0 ? <div className="px-5 py-7 text-center"><History className="mx-auto size-6 text-[#a7b6ad]" /><p className="mt-2 text-sm font-semibold text-[#394b45]">{activityFailed ? "Activity could not be loaded" : "No recorded activity yet"}</p><p className="mt-1 text-xs text-[#87958e]">{activityFailed ? "Try again later or open the relevant section." : "Updates will appear here when repairs, stock or payments are recorded."}</p></div>
+            : <div className="divide-y divide-[#edf0ed]">{recentActivity.map((item) => {
+              const content = <div className="flex items-center gap-3 px-4 py-3.5 sm:px-5"><span className={"grid size-9 shrink-0 place-items-center rounded-xl " + (item.kind === "repair" ? "bg-blue-50 text-blue-700" : item.kind === "stock" ? "bg-orange-50 text-orange-700" : "bg-green-50 text-green-700")}>{item.kind === "repair" ? <Wrench className="size-4" /> : item.kind === "stock" ? <Boxes className="size-4" /> : <HandCoins className="size-4" />}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-[#203a32]">{item.title}</span><span className="mt-0.5 block truncate text-xs text-[#74837e]">{item.description}</span><time className="mt-1 block text-[10px] text-[#9aa69f]" dateTime={item.occurredAt}>{new Date(item.occurredAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</time></span>{item.href && <ArrowRight className="size-4 shrink-0 text-[#a1afa8]" />}</div>;
+              return item.href ? <Link key={item.id} href={item.href} className="block transition hover:bg-[#fafcf9]">{content}</Link> : <div key={item.id}>{content}</div>;
+            })}</div>}
         </section>
 
         <section className="grid gap-4 lg:grid-cols-[1.2fr_.8fr]">
