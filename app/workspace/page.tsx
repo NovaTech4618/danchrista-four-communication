@@ -107,7 +107,7 @@ export default function WorkspacePage() {
 
   return (
     <AppLayout>
-      <main className="mx-auto w-full max-w-[1440px] space-y-6 pb-5 sm:space-y-8">
+      <div className="mx-auto w-full max-w-[1440px] space-y-6 pb-5 sm:space-y-8">
         <section className="relative overflow-hidden rounded-[26px] bg-[#102b23] px-5 py-6 text-white shadow-[0_18px_48px_rgba(16,43,35,0.14)] sm:px-7 sm:py-8">
           <div className="pointer-events-none absolute -right-12 -top-24 size-72 rounded-full border border-white/[0.07]" />
           <div className="pointer-events-none absolute -right-1 top-5 size-44 rounded-full border border-white/[0.07]" />
@@ -154,20 +154,20 @@ export default function WorkspacePage() {
 
         <section className="grid gap-4 lg:grid-cols-[1.2fr_.8fr]">
           <div className="overflow-hidden rounded-2xl border border-[#dfe6df] bg-white shadow-sm">
-            <div className="flex items-center justify-between border-b border-[#edf0ed] px-4 py-4 sm:px-5"><div><p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#1d6a54]">Repair desk</p><h2 className="mt-1 font-heading text-lg font-bold text-[#182a28]">Needs attention</h2></div><Link href="/repairs" className="inline-flex items-center gap-1 text-xs font-bold text-[#1d6a54]">View all <ArrowRight className="size-3.5" /></Link></div>
+            <div className="flex items-center justify-between border-b border-[#edf0ed] px-4 py-4 sm:px-5"><div><p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#1d6a54]">Repair desk</p><h2 className="mt-1 font-heading text-lg font-bold text-[#182a28]">Needs attention</h2></div>{hasPermission(role, "repairs") && <Link href="/repairs" className="inline-flex items-center gap-1 text-xs font-bold text-[#1d6a54]">View all <ArrowRight className="size-3.5" /></Link>}</div>
             {overview.loading ? <div className="space-y-3 p-4"><div className="h-12 animate-pulse rounded-xl bg-[#f2f5f2]" /><div className="h-12 animate-pulse rounded-xl bg-[#f2f5f2]" /></div> : overview.repairsFailed ? <p className="p-5 text-sm text-[#74837e]">Repair information is unavailable right now.</p> : [...readyRepairs, ...activeRepairs].slice(0,4).length === 0 ? <div className="p-7 text-center"><Wrench className="mx-auto size-7 text-[#a7b6ad]" /><p className="mt-2 text-sm font-semibold text-[#394b45]">No open repair jobs</p><p className="mt-1 text-xs text-[#87958e]">New jobs will appear here when recorded.</p></div> : <div className="divide-y divide-[#edf0ed]">{[...readyRepairs, ...activeRepairs].slice(0,4).map((repair) => <Link key={repair.id} href={`/repairs/${repair.id}`} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-[#fafcf9] sm:px-5"><span className={`grid size-9 shrink-0 place-items-center rounded-xl ${repair.status === "Completed" ? "bg-[#fff4df] text-[#9b6612]" : "bg-[#eaf2fc] text-[#365d9b]"}`}><Wrench className="size-4" /></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-[#203a32]">{repair.devices?.customers?.full_name || "Customer"}</span><span className="mt-0.5 block truncate text-xs text-[#74837e]">{[repair.devices?.brand,repair.devices?.model].filter(Boolean).join(" ") || repair.issue || "Repair job"}</span></span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${repair.status === "Completed" ? "bg-amber-50 text-amber-700" : "bg-blue-50 text-blue-700"}`}>{repair.status === "Completed" ? "Ready" : repair.status}</span><ArrowRight className="size-4 shrink-0 text-[#a1afa8]" /></Link>)}</div>}
           </div>
           <div className="rounded-2xl border border-[#dfe6df] bg-white p-4 shadow-sm sm:p-5">
             <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#1d6a54]">Shortcuts</p><h2 className="mt-1 font-heading text-lg font-bold text-[#182a28]">More of your workspace</h2>
             <div className="mt-4 space-y-2">
               {hasPermission(role, "staff") && <Shortcut href="/activity" icon={History} title="Activity history" detail="See recent recorded actions" />}
-              <Shortcut href="/inventory" icon={Boxes} title="Inventory" detail="Check stock and reorder levels" />
-              <Shortcut href="/reports/daily-closing" icon={Wallet} title="Daily closing" detail="Review expenses and close the day" />
+              {hasPermission(role, "inventory") && <Shortcut href="/inventory" icon={Boxes} title="Inventory" detail="Check stock and reorder levels" />}
+              {hasPermission(role, "daily_closing") && <Shortcut href="/reports/daily-closing" icon={Wallet} title="Daily closing" detail="Review expenses and close the day" />}
             </div>
             <div className="mt-4 rounded-xl bg-[#f3f7f3] p-3.5"><div className="flex items-center gap-2 text-[#1d6a54]"><Zap className="size-4" /><span className="text-xs font-bold">Keep records connected</span></div><p className="mt-1.5 text-xs leading-5 text-[#718078]">Record each sale, repair and stock movement in its proper place so the shop overview stays meaningful.</p></div>
           </div>
         </section>
-      </main>
+      </div>
     </AppLayout>
   );
 }
