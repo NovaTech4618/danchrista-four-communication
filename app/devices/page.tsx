@@ -25,6 +25,7 @@ type DeviceRow = {
   storage?: string | null;
   condition?: string | null;
   physical_condition?: string | null;
+  ownership_status?: "customer_owned" | "swapped_out";
   created_at?: string | null;
   customers: { full_name: string; phone?: string | null } | null;
 };
@@ -83,7 +84,7 @@ export default function DevicesPage() {
         <section className="grid gap-3 sm:grid-cols-3" aria-label="Phone record summary">
           <SummaryCard icon={Smartphone} label="Phone records" value={loading ? "—" : devices.length.toLocaleString()} detail="Records currently available" />
           <SummaryCard icon={Hash} label="With IMEI / serial" value={loading ? "—" : withIdentifiers.toLocaleString()} detail="Identifiable devices" />
-          <SummaryCard icon={ClipboardList} label="Reported issues" value={loading ? "—" : withReportedIssue.toLocaleString()} detail="Records with a fault note" />
+          <SummaryCard icon={ClipboardList} label="Initial fault notes" value={loading ? "—" : withReportedIssue.toLocaleString()} detail="Intake complaints recorded" />
         </section>
 
         <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
@@ -113,7 +114,7 @@ export default function DevicesPage() {
               <div className="px-6 py-14 text-center">
                 <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500"><MonitorSmartphone className="size-6" /></div>
                 <h3 className="mt-4 font-semibold text-slate-900">{search ? "No matching phone records" : "No phone records yet"}</h3>
-                <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-slate-500">{search ? "Try another customer name, phone number, model, IMEI or serial number." : "Phone records are currently created through the repair intake workflow. Start an intake to register a customer's phone."}</p>
+                <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-slate-500">{search ? "Try another customer name, phone number, model, IMEI or serial number." : "Phone records can be created through repair intake or from a customer's profile. Start an intake to register a phone now."}</p>
                 {!search && <Link href="/repairs/new" className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#087443] px-4 py-2 text-sm font-semibold text-white"><Plus className="size-4" /> Start phone intake</Link>}
               </div>
             ) : (
@@ -124,7 +125,7 @@ export default function DevicesPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-semibold text-slate-950 group-hover:text-emerald-800">{device.brand} {device.model}</h3>
-                        {device.condition && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">{device.condition}</span>}
+                        {device.condition && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">{device.condition}</span>}{device.ownership_status === "swapped_out" && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">Swapped out</span>}
                       </div>
                       <p className="mt-1 line-clamp-1 text-sm text-slate-500">{device.problem || "No fault note recorded"}</p>
                       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
@@ -146,7 +147,7 @@ export default function DevicesPage() {
 
         <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-sm text-blue-900">
           <Wrench className="mt-0.5 size-4 shrink-0" />
-          <p><span className="font-semibold">Connected workflow.</span> A phone record opens its existing device profile and repair history. Sales ownership, swap history, diagnostic attachments and standalone issue logs still need dedicated data connections; they are not being shown as if they already exist.</p>
+          <p><span className="font-semibold">Connected workflow.</span> Each phone profile brings together its identifiers, repair history, issue log, ownership changes, swaps and linked sale records. Sale links are matched to the customer and the quantity recorded on the sale.</p>
         </div>
       </main>
     </AppLayout>
