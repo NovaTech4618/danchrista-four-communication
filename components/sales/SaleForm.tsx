@@ -160,7 +160,9 @@ export default function SaleForm({ onSaleCompleted, canViewProfit = false }: Sal
       setCart([]); setCustomerId(""); setDiscount("0"); setAmountPaid(""); setShowCustomer(false); setSaleAttemptKey(null); setSaleAttemptSignature(null); void loadOptions(); onSaleCompleted(); return;
     }
 
-    const paidNow = amountPaid.trim() === "" ? total : Number(amountPaid);\n    if (!Number.isFinite(paidNow) || paidNow < 0 || paidNow > total) return toast.error("Amount paid must be between zero and the sale total.");\n    if (paidNow < total && !customerId) return toast.error("Select a customer before recording an outstanding balance.");
+    const paidNow = amountPaid.trim() === "" ? total : Number(amountPaid);
+    if (!Number.isFinite(paidNow) || paidNow < 0 || paidNow > total) return toast.error("Amount paid must be between zero and the sale total.");
+    if (paidNow < total && !customerId) return toast.error("Select a customer before recording an outstanding balance.");
 
     const attemptSignature = JSON.stringify({ customerId: customerId || null, paymentMethod, paymentAccount, discount: discountAmount, amountPaid: paidNow, items: cart.map((line) => ({ inventory_id: line.inventory_id, quantity: line.quantity, unit_price: line.unit_price, price_override: line.price_override })) });
     const idempotencyKey = saleAttemptKey && saleAttemptSignature === attemptSignature ? saleAttemptKey : crypto.randomUUID();
