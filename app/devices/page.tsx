@@ -129,7 +129,7 @@ export default function DevicesPage() {
                       <p className="mt-1 line-clamp-1 text-sm text-slate-500">{device.problem || "No fault note recorded"}</p>
                       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
                         <span className="inline-flex items-center gap-1"><UserRound className="size-3.5" />{device.customers?.full_name || "Customer not linked"}</span>
-                        {(device.imei || device.serial_number) && <span className="inline-flex items-center gap-1"><Hash className="size-3.5" />{device.imei ? `IMEI: ${device.imei}` : `Serial: ${device.serial_number}`}</span>}
+                        {device.imei && <span className="inline-flex items-center gap-1"><Hash className="size-3.5" />IMEI: {device.imei}</span>}{device.serial_number && <span className="inline-flex items-center gap-1"><Hash className="size-3.5" />Serial: {device.serial_number}</span>}{device.customers?.phone && <span className="inline-flex items-center gap-1"><Phone className="size-3.5" />{device.customers.phone}</span>}
                         {device.created_at && <span className="inline-flex items-center gap-1"><Clock3 className="size-3.5" />{new Date(device.created_at).toLocaleDateString()}</span>}
                       </div>
                     </div>
