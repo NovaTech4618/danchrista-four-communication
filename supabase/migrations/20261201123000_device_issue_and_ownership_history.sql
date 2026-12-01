@@ -95,14 +95,15 @@ returns uuid language plpgsql security definer set search_path=public as $$
 declare
  v_user uuid:=auth.uid(); v_company uuid; v_customer uuid; v_sale_customer uuid;
  v_qty integer; v_linked_count integer; v_category text; v_item_type text;
- v_link_id uuid; v_sale_id uuid; v_branch uuid;
+ v_link_id uuid; v_sale_id uuid; v_branch uuid; v_item_name text;
 begin
  if v_user is null then raise exception 'Authentication required'; end if;
  v_company:=public.get_my_company_id();
  if not public.has_permission('sales.manage') then raise exception 'You do not have permission to link sold phones'; end if;
- select d.customer_id into v_customer from public.devices d where d.id=p_device_id and d.company_id=v_company and d.ownership_status='customer_owned';
+ select d.customer_id into v_customer from public.devices d where d.id=p_device_id and d.company_id=v_company and d.ownership_status='customer_owned' for update;
  if not found then raise exception 'Active customer-owned phone record not found'; end if;
- select si.sale_id,si.quantity,s.customer_id,i.category,i.item_type,s.branch_id into v_sale_id,v_qty,v_sale_customer,v_category,v_item_type,v_branch
+ select si.sale_id,si.quantity,s.customer_id,i.category,i.item_type,s.branch_id,i.item_name
+ into v_sale_id,v_qty,v_sale_customer,v_category,v_item_type,v_branch,v_item_name
  from public.sale_items si join public.sales s on s.id=si.sale_id and s.company_id=v_company join public.inventory i on i.id=si.inventory_id and i.company_id=v_company
  where si.id=p_sale_item_id and si.company_id=v_company for update of si;
  if not found then raise exception 'Sale item not found'; end if;
@@ -114,7 +115,7 @@ begin
  if v_linked_count>=v_qty then raise exception 'All units in this sale item are already linked to phone records'; end if;
  insert into public.device_sale_links(company_id,device_id,sale_item_id,linked_by) values(v_company,p_device_id,p_sale_item_id,v_user) returning id into v_link_id;
  insert into public.device_events(company_id,device_id,related_sale_item_id,event_type,title,details,previous_customer_id,new_customer_id,created_by)
- values(v_company,p_device_id,p_sale_item_id,'sale_link','Linked to sale','Linked to sale '||left(v_sale_id::text,8),v_customer,v_customer,v_user);
+ values(v_company,p_device_id,p_sale_item_id,'sale_link','Linked to sale','Linked '||coalesce(v_item_name,'phone item')||' to sale '||left(v_sale_id::text,8),v_customer,v_customer,v_user);
  return v_link_id;
 end; $$;
 revoke all on function public.link_device_to_sale_item(uuid,uuid) from public,anon;
