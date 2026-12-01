@@ -24,6 +24,8 @@ export default function DeviceForm({
   const [model, setModel] = useState("");
   const [imei, setImei] = useState("");
   const [serialNumber, setSerialNumber] = useState("");
+  const [storage, setStorage] = useState("");
+  const [physicalCondition, setPhysicalCondition] = useState("");
   const [color, setColor] = useState("");
   const [condition, setCondition] = useState("");
   const [accessories, setAccessories] = useState("");
@@ -49,6 +51,8 @@ export default function DeviceForm({
       model: model.trim(),
       serial_number: serialNumber.trim() || null,
       imei: imei.trim() || null,
+      storage: storage.trim() || null,
+      physical_condition: physicalCondition.trim() || null,
       color: color.trim() || null,
       condition: condition.trim() || null,
       accessories: accessories.trim() || null,
@@ -69,6 +73,8 @@ export default function DeviceForm({
     setModel("");
     setImei("");
     setSerialNumber("");
+    setStorage("");
+    setPhysicalCondition("");
     setColor("");
     setCondition("");
     setAccessories("");
@@ -90,6 +96,8 @@ export default function DeviceForm({
           <Input placeholder="Model" value={model} onChange={(e) => setModel(e.target.value)} />
           <Input placeholder="IMEI (optional)" value={imei} onChange={(e) => setImei(e.target.value)} />
           <Input placeholder="Serial number (optional)" value={serialNumber} onChange={(e) => setSerialNumber(e.target.value)} />
+          <Input placeholder="Storage (optional)" value={storage} onChange={(e) => setStorage(e.target.value)} />
+          <Input placeholder="Physical condition (optional)" value={physicalCondition} onChange={(e) => setPhysicalCondition(e.target.value)} />
           <Input placeholder="Color" value={color} onChange={(e) => setColor(e.target.value)} />
           <Input placeholder="Condition" value={condition} onChange={(e) => setCondition(e.target.value)} />
           <Input placeholder="Accessories" value={accessories} onChange={(e) => setAccessories(e.target.value)} />
