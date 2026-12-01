@@ -22,7 +22,8 @@ export default function DeviceForm({
   const [deviceType, setDeviceType] = useState("");
   const [brand, setBrand] = useState("");
   const [model, setModel] = useState("");
-  const [imei, setImei] = useState("");\n  const [serialNumber, setSerialNumber] = useState("");
+  const [imei, setImei] = useState("");
+  const [serialNumber, setSerialNumber] = useState("");
   const [color, setColor] = useState("");
   const [condition, setCondition] = useState("");
   const [accessories, setAccessories] = useState("");
@@ -46,7 +47,8 @@ export default function DeviceForm({
       device_type: deviceType.trim(),
       brand: brand.trim(),
       model: model.trim(),
-      serial_number: serialNumber.trim() || null,\n      imei: imei.trim() || null,
+      serial_number: serialNumber.trim() || null,
+      imei: imei.trim() || null,
       color: color.trim() || null,
       condition: condition.trim() || null,
       accessories: accessories.trim() || null,
@@ -65,7 +67,8 @@ export default function DeviceForm({
     setDeviceType("");
     setBrand("");
     setModel("");
-    setImei("");\n    setSerialNumber("");
+    setImei("");
+    setSerialNumber("");
     setColor("");
     setCondition("");
     setAccessories("");
@@ -85,7 +88,8 @@ export default function DeviceForm({
           <Input placeholder="Device Type" value={deviceType} onChange={(e) => setDeviceType(e.target.value)} />
           <Input placeholder="Brand" value={brand} onChange={(e) => setBrand(e.target.value)} />
           <Input placeholder="Model" value={model} onChange={(e) => setModel(e.target.value)} />
-          <Input placeholder="IMEI (optional)" value={imei} onChange={(e) => setImei(e.target.value)} />\n          <Input placeholder="Serial number (optional)" value={serialNumber} onChange={(e) => setSerialNumber(e.target.value)} />
+          <Input placeholder="IMEI (optional)" value={imei} onChange={(e) => setImei(e.target.value)} />
+          <Input placeholder="Serial number (optional)" value={serialNumber} onChange={(e) => setSerialNumber(e.target.value)} />
           <Input placeholder="Color" value={color} onChange={(e) => setColor(e.target.value)} />
           <Input placeholder="Condition" value={condition} onChange={(e) => setCondition(e.target.value)} />
           <Input placeholder="Accessories" value={accessories} onChange={(e) => setAccessories(e.target.value)} />
