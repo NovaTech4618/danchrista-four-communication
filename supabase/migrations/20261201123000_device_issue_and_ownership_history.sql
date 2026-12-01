@@ -20,6 +20,7 @@ create table if not exists public.device_events (
 );
 create index if not exists device_events_device_created_idx on public.device_events(company_id,device_id,created_at desc);
 create index if not exists device_events_related_device_idx on public.device_events(company_id,related_device_id,created_at desc);
+create index if not exists device_sale_links_device_linked_idx on public.device_sale_links(company_id,device_id,linked_at desc);
 
 create table if not exists public.device_sale_links (
   id uuid primary key default gen_random_uuid(),
@@ -28,7 +29,6 @@ create table if not exists public.device_sale_links (
   sale_item_id uuid not null references public.sale_items(id),
   linked_by uuid references auth.users(id),
   linked_at timestamptz not null default now(),
-  constraint device_sale_links_device_unique unique(device_id),
   constraint device_sale_links_sale_item_unique unique(sale_item_id)
 );
 alter table public.device_events enable row level security;
