@@ -37,7 +37,7 @@ export default function DeviceHistory({ deviceId, customerId, onChanged }: { dev
       customerService.getCustomers(),
       deviceService.getAllDevices(),
       deviceService.getDeviceEvents(deviceId),
-      customerId ? deviceService.getLinkableSaleItems(customerId) : Promise.resolve({ data: [], error: null }),
+      customerId ? deviceService.getLinkableSaleItems(customerId, deviceId) : Promise.resolve({ data: [], error: null }),
     ]);
     if (customerResult.data) setCustomers(customerResult.data as Customer[]);
     if (deviceResult.data) setDevices(deviceResult.data as unknown as DeviceOption[]);
