@@ -40,9 +40,10 @@ export const deviceService = {
     if (items.error) return { data: null, error: items.error };
     if (links.error) return { data: null, error: links.error };
     const linked = new Set((links.data || []).map((row) => row.sale_item_id));
-    const available = (items.data || []).filter((row: any) => {
-      const category = String(row.inventory?.category || "").toLowerCase();
-      const itemType = String(row.inventory?.item_type || "").toLowerCase();
+    const available = (items.data || []).filter((row) => {
+      const inventory = row.inventory as { category?: string | null; item_type?: string | null } | null;
+      const category = String(inventory?.category || "").toLowerCase();
+      const itemType = String(inventory?.item_type || "").toLowerCase();
       return !linked.has(row.id) && (["phones", "mobile phones"].includes(category) || itemType === "gadget");
     });
     return { data: available, error: null };
