@@ -92,10 +92,13 @@ export default function SaleReceiptPage() {
           <div className="space-y-1 text-sm text-right">
             <p className="text-muted-foreground">Subtotal: ₦{data.subtotal}</p>
             <p className="text-muted-foreground">Discount: ₦{data.discount}</p>
-            <p className="text-lg font-bold">Total: ₦{Number(data.total || 0).toLocaleString("en-NG")}</p>\n            <p className="text-muted-foreground">Paid: ₦{Number(data.amount_paid ?? data.total ?? 0).toLocaleString("en-NG")}</p>\n            <p className="text-muted-foreground">Balance: ₦{Math.max(0, Number(data.total || 0) - Number(data.amount_paid ?? data.total ?? 0)).toLocaleString("en-NG")}</p>
+            <p className="text-lg font-bold">Total: ₦{Number(data.total || 0).toLocaleString("en-NG")}</p>
+            <p className="text-muted-foreground">Paid: ₦{Number(data.amount_paid ?? data.total ?? 0).toLocaleString("en-NG")}</p>
+            <p className="text-muted-foreground">Balance: ₦{Math.max(0, Number(data.total || 0) - Number(data.amount_paid ?? data.total ?? 0)).toLocaleString("en-NG")}</p>
           </div>
 
-          <div className="space-y-1 text-center text-xs text-muted-foreground"><p>Payment: {data.payment_method || "—"} · {data.payment_account || "—"}</p><p>Receipt reference: {data.id}</p></div>\n          <div className="text-center text-xs text-muted-foreground pt-6 border-t">
+          <div className="space-y-1 text-center text-xs text-muted-foreground"><p>Payment: {data.payment_method || "—"} · {data.payment_account || "—"}</p><p>Receipt reference: {data.id}</p></div>
+          <div className="text-center text-xs text-muted-foreground pt-6 border-t">
             Thank you for your Patronage!
           </div>
         </CardContent>
