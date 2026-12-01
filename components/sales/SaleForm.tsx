@@ -26,14 +26,18 @@ const PHONE_PARTS: Record<string, string[]> = {
 const money = (n: number) => `₦${Number(n || 0).toLocaleString("en-NG", { maximumFractionDigits: 0 })}`;
 function isAccessory(item: InventoryItem) {
   const category = (item.category || "").trim().toLowerCase();
-  return item.item_type === "accessory" || item.item_type === "gadget" || category === "accessories" || category === "gadgets & accessories";
+  return item.item_type === "accessory" || category === "accessories";
+}
+function isPhoneOrGadget(item: InventoryItem) {
+  const category = (item.category || "").trim().toLowerCase();
+  return item.item_type === "gadget" || category === "phones" || category === "mobile phones";
 }
 const selectClass = "h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[#1d6a54] focus:ring-2 focus:ring-[#1d6a54]/10";
 
 export default function SaleForm({ onSaleCompleted, canViewProfit = false }: SaleFormProps) {
   const [customers, setCustomers] = useState<{ id: string; full_name: string; phone?: string | null }[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
-  const [saleSection, setSaleSection] = useState<"Phone Parts" | "Accessories">("Phone Parts");
+  const [saleSection, setSaleSection] = useState<"Phone Parts" | "Phones & Gadgets" | "Accessories">("Phone Parts");
   const [accessoryQuery, setAccessoryQuery] = useState("");
   const [selectedBrand, setSelectedBrand] = useState("iPhone");
   const [selectedPartType, setSelectedPartType] = useState("Charging Flex");
@@ -66,6 +70,11 @@ export default function SaleForm({ onSaleCompleted, canViewProfit = false }: Sal
   }), [inventory]);
 
   const accessories = useMemo(() => inventory.filter(isAccessory), [inventory]);
+  const phonesAndGadgets = useMemo(() => inventory.filter(isPhoneOrGadget), [inventory]);
+  const visiblePhones = useMemo(() => {
+    const needle = accessoryQuery.trim().toLowerCase();
+    return phonesAndGadgets.filter((item) => !needle || `${item.item_name} ${item.subcategory || ""} ${item.brand || ""} ${item.sku || ""}`.toLowerCase().includes(needle));
+  }, [phonesAndGadgets, accessoryQuery]);
   const visibleAccessories = useMemo(() => {
     const needle = accessoryQuery.trim().toLowerCase();
     return accessories.filter((item) => !needle || `${item.item_name} ${item.subcategory || ""} ${item.brand || ""} ${item.sku || ""}`.toLowerCase().includes(needle));
@@ -82,7 +91,7 @@ export default function SaleForm({ onSaleCompleted, canViewProfit = false }: Sal
 
   const variants = useMemo(() => Array.from(new Set(modelItems.map((item) => item.item_name.match(/ - (.+)$/)?.[1]).filter((variant): variant is string => Boolean(variant)))), [modelItems]);
 
-  function chooseSaleSection(section: "Phone Parts" | "Accessories") {
+  function chooseSaleSection(section: "Phone Parts" | "Phones & Gadgets" | "Accessories") {
     setSaleSection(section);
     setSelectedItemId("");
     setSelectedQty("1");
@@ -192,7 +201,7 @@ export default function SaleForm({ onSaleCompleted, canViewProfit = false }: Sal
 
       <div className="space-y-5 p-5 sm:p-6">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Choose goods type">
-          {(["Phone Parts", "Accessories"] as const).map((section) => (
+          {(["Phone Parts", "Phones & Gadgets", "Accessories"] as const).map((section) => (
             <button key={section} type="button" onClick={() => chooseSaleSection(section)} aria-pressed={saleSection === section}
               className={`min-h-10 rounded-xl border px-4 text-sm font-bold transition ${saleSection === section ? "border-[#123b34] bg-[#123b34] text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>
               {section}
@@ -232,6 +241,12 @@ export default function SaleForm({ onSaleCompleted, canViewProfit = false }: Sal
             )}
 
             {selectedItem && !isAccessory(selectedItem) && <SelectedItem item={selectedItem} quantity={selectedQty} onQuantityChange={setSelectedQty} onAdd={addToCart} />}
+          </div>
+        ) : saleSection === "Phones & Gadgets" ? (
+          <div className="rounded-2xl border border-[#e6ebe7] bg-[#fbfcfa] p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Shop phones & gadgets</p><p className="mt-1 text-sm text-slate-600">Choose an available handset or gadget recorded in Inventory.</p></div><Input aria-label="Search phones and gadgets" placeholder="Search name, brand or code…" value={accessoryQuery} onChange={(event) => setAccessoryQuery(event.target.value)} className="sm:max-w-xs" /></div>
+            {visiblePhones.length ? <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{visiblePhones.map((item) => <button key={item.id} type="button" disabled={item.quantity <= 0} onClick={() => { setSelectedItemId(item.id); setSelectedQty("1"); }} aria-pressed={selectedItemId === item.id} className={`min-w-0 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${selectedItemId === item.id ? "border-[#1d6a54] bg-[#eef4f1] ring-2 ring-[#1d6a54]/10" : "border-slate-200 bg-white hover:border-slate-300"}`}><InventoryImage src={item.image_url} alt={item.item_name} size="sm" /><p className="mt-2 line-clamp-2 text-sm font-bold text-slate-800">{item.item_name}</p><p className="mt-1 truncate text-xs text-slate-500">{[item.brand, item.subcategory].filter(Boolean).join(" · ") || "Phone / gadget"}</p><p className="mt-2 text-sm font-bold text-[#123b34]">{money(Number(item.selling_price))}</p><p className="mt-1 text-[10px] text-slate-500">{item.quantity > 0 ? `${item.quantity} in stock` : "Out of stock"}</p></button>)}</div> : <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center"><p className="text-sm font-semibold text-slate-800">{accessoryQuery.trim() ? "No matching phones or gadgets" : "No phones or gadgets in inventory yet"}</p><p className="mt-1 text-xs leading-5 text-slate-500">Record handset and gadget stock in Inventory before selling.</p></div>}
+            {selectedItem && isPhoneOrGadget(selectedItem) && <SelectedItem item={selectedItem} quantity={selectedQty} onQuantityChange={setSelectedQty} onAdd={addToCart} />}
           </div>
         ) : (
           <div className="rounded-2xl border border-[#e6ebe7] bg-[#fbfcfa] p-4">
