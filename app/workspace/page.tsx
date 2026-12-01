@@ -37,7 +37,8 @@ export default function WorkspacePage() {
   const [repairs, setRepairs] = useState<RepairSummary[]>([]);
   const [overview, setOverview] = useState({
     salesToday: 0, salesTodayCount: 0, lowStock: 0,
-    customerOutstanding: 0, loading: true, failed: false, repairsFailed: false,
+    customerOutstanding: 0, loading: true, salesFailed: false,
+    stockFailed: false, balancesFailed: false, repairsFailed: false,
   });
 
   useEffect(() => {
@@ -63,7 +64,9 @@ export default function WorkspacePage() {
         hasPermission(role!, "repairs") ? repairService.getAllRepairs() : Promise.resolve(null),
       ]);
       if (!active) return;
-      const failed = Boolean(salesResult?.error || stockResult?.error || balancesResult?.error);
+      const salesFailed = Boolean(salesResult?.error);
+      const stockFailed = Boolean(stockResult?.error);
+      const balancesFailed = Boolean(balancesResult?.error);
       const repairsFailed = Boolean(repairsResult?.error);
       const now = new Date();
       const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -83,7 +86,7 @@ export default function WorkspacePage() {
         salesTodayCount: todaySales.length,
         lowStock: stock.filter((item) => Number(item.quantity) <= Number(item.minimum_stock)).length,
         customerOutstanding: balances.reduce((sum, item) => sum + Math.max(0, Number(item.balance || 0)), 0),
-        loading: false, failed, repairsFailed,
+        loading: false, salesFailed, stockFailed, balancesFailed, repairsFailed,
       });
     }
     void loadOverview();
@@ -99,8 +102,8 @@ export default function WorkspacePage() {
     { title: "Phone records", detail: "Open device history", href: "/devices", permission: "repairs" as const, icon: Smartphone },
   ].filter((item) => role && hasPermission(role, item.permission));
 
-  const metric = (value: number) => overview.loading ? "…" : overview.failed ? "Unavailable" : money(value);
-  const count = (value: number, failed = overview.failed) => overview.loading ? "…" : failed ? "—" : value.toLocaleString("en-NG");
+  const metric = (value: number, failed: boolean) => overview.loading ? "…" : failed ? "Unavailable" : money(value);
+  const count = (value: number, failed = false) => overview.loading ? "…" : failed ? "—" : value.toLocaleString("en-NG");
 
   return (
     <AppLayout>
@@ -119,8 +122,8 @@ export default function WorkspacePage() {
             </div>
           </div>
           <div className="relative mt-6 flex flex-wrap gap-2">
-            <Link href="/sales" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#42c978] px-4 py-2.5 text-sm font-bold text-[#08271a] transition hover:bg-[#6ce093]"><Plus className="size-4" /> New sale</Link>
-            <Link href="/repairs/new" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.07] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/[0.12]"><Wrench className="size-4" /> Receive repair</Link>
+            {hasPermission(role, "sales") && <Link href="/sales" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#42c978] px-4 py-2.5 text-sm font-bold text-[#08271a] transition hover:bg-[#6ce093]"><Plus className="size-4" /> New sale</Link>}
+            {hasPermission(role, "repairs") && <Link href="/repairs/new" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.07] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/[0.12]"><Wrench className="size-4" /> Receive repair</Link>}
             {hasPermission(role, "search") && <Link href="/search" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.07] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/[0.12]"><Search className="size-4" /> Find a record</Link>}
           </div>
         </section>
@@ -131,11 +134,11 @@ export default function WorkspacePage() {
             <span className="rounded-full border border-[#dfe6df] bg-white px-3 py-1.5 text-[10px] font-semibold text-[#718078]">From recorded data</span>
           </div>
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            {hasPermission(role, "sales") && <MetricCard label="Sales today" value={metric(overview.salesToday)} detail={overview.loading ? "Loading sales" : overview.failed ? "Sales unavailable" : `${overview.salesTodayCount} completed sale${overview.salesTodayCount === 1 ? "" : "s"}`} icon={TrendingUp} tone="green" href="/sales" />}
+            {hasPermission(role, "sales") && <MetricCard label="Sales today" value={metric(overview.salesToday, overview.salesFailed)} detail={overview.loading ? "Loading sales" : overview.salesFailed ? "Sales unavailable" : `${overview.salesTodayCount} completed sale${overview.salesTodayCount === 1 ? "" : "s"}`} icon={TrendingUp} tone="green" href="/sales" />}
             {hasPermission(role, "repairs") && <MetricCard label="Open repairs" value={count(activeRepairs.length, overview.repairsFailed)} detail="Jobs still in progress" icon={Wrench} tone="blue" href="/repairs" />}
             {hasPermission(role, "repairs") && <MetricCard label="Ready for pickup" value={count(readyRepairs.length, overview.repairsFailed)} detail="Completed jobs awaiting collection" icon={ClipboardList} tone="amber" href="/repairs" />}
-            {hasPermission(role, "inventory") && <MetricCard label="Low stock" value={count(overview.lowStock)} detail="At or below reorder level" icon={Boxes} tone="orange" href="/inventory" />}
-            {hasPermission(role, "outstanding") && <MetricCard label="Customer balances" value={metric(overview.customerOutstanding)} detail="Outstanding balances" icon={HandCoins} tone="purple" href="/owed-owing" />}
+            {hasPermission(role, "inventory") && <MetricCard label="Low stock" value={count(overview.lowStock, overview.stockFailed)} detail="At or below reorder level" icon={Boxes} tone="orange" href="/inventory" />}
+            {hasPermission(role, "outstanding") && <MetricCard label="Customer balances" value={metric(overview.customerOutstanding, overview.balancesFailed)} detail="Outstanding balances" icon={HandCoins} tone="purple" href="/owed-owing" />}
           </div>
         </section>
 
@@ -157,7 +160,7 @@ export default function WorkspacePage() {
           <div className="rounded-2xl border border-[#dfe6df] bg-white p-4 shadow-sm sm:p-5">
             <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#1d6a54]">Shortcuts</p><h2 className="mt-1 font-heading text-lg font-bold text-[#182a28]">More of your workspace</h2>
             <div className="mt-4 space-y-2">
-              <Shortcut href="/activity" icon={History} title="Activity history" detail="See recent recorded actions" />
+              {hasPermission(role, "staff") && <Shortcut href="/activity" icon={History} title="Activity history" detail="See recent recorded actions" />}
               <Shortcut href="/inventory" icon={Boxes} title="Inventory" detail="Check stock and reorder levels" />
               <Shortcut href="/reports/daily-closing" icon={Wallet} title="Daily closing" detail="Review expenses and close the day" />
             </div>
