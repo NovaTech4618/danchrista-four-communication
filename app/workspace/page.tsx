@@ -157,20 +157,20 @@ export default function WorkspacePage() {
   return (
     <AppLayout>
       <div className="mx-auto w-full max-w-[1440px] space-y-6 pb-5 sm:space-y-8">
-        <section className="relative overflow-hidden rounded-[26px] bg-[#102b23] px-5 py-6 text-white shadow-[0_18px_48px_rgba(16,43,35,0.14)] sm:px-7 sm:py-8">
+        <section className="relative overflow-hidden rounded-[26px] bg-[#102b23] px-4 py-5 text-white sm:px-7 sm:py-8 shadow-[0_18px_48px_rgba(16,43,35,0.14)] sm:px-7 sm:py-8">
           <div className="pointer-events-none absolute -right-12 -top-24 size-72 rounded-full border border-white/[0.07]" />
           <div className="pointer-events-none absolute -right-1 top-5 size-44 rounded-full border border-white/[0.07]" />
-          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
               <p className="flex items-center gap-2 text-xs font-semibold text-[#8fe0b4]"><span className="size-2 rounded-full bg-[#42c978]" /> AMEZING WORKSPACE</p>
-              <h1 className="mt-3 font-heading text-3xl font-bold tracking-tight sm:text-4xl">{welcome}</h1>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-[#c0d1c8]">Your shop at a glance. See what needs attention and get straight to work.</p>
+              <h1 className="mt-2 font-heading text-2xl font-bold tracking-tight sm:mt-3 sm:text-4xl">{welcome}</h1>
+              <p className="mt-2 max-w-xl text-sm leading-5 text-[#c0d1c8] sm:leading-6">Your shop at a glance. See what needs attention and get straight to work.</p>
             </div>
-            <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5 text-xs font-medium text-[#d6e4dc]">
+            <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-xs font-medium text-[#d6e4dc]">
               <CalendarDays className="size-4 text-[#8fe0b4]" /> {today || "Today"}
             </div>
           </div>
-          <div className="relative mt-6 flex flex-wrap gap-2">
+          <div className="relative mt-4 flex flex-wrap gap-2 sm:mt-6">
             {hasPermission(role, "sales") && <Link href="/sales" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#42c978] px-4 py-2.5 text-sm font-bold text-[#08271a] transition hover:bg-[#6ce093]"><Plus className="size-4" /> New sale</Link>}
             {hasPermission(role, "repairs") && <Link href="/repairs/new" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.07] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/[0.12]"><Wrench className="size-4" /> Receive repair</Link>}
             {hasPermission(role, "search") && <Link href="/search" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.07] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/[0.12]"><Search className="size-4" /> Find a record</Link>}
