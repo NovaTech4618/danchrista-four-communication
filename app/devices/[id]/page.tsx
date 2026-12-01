@@ -12,6 +12,7 @@ import { getCurrentSession } from "@/lib/supabase";
 import { deviceService } from "@/services/deviceService";
 import AppLayout from "@/components/layout/AppLayout";
 import DeviceRepairs from "@/components/repairs/DeviceRepairs";
+import DeviceHistory from "@/components/devices/DeviceHistory";
 import type { Device } from "@/types/device";
 
 export default function DeviceDetailsPage() {
@@ -63,6 +64,7 @@ export default function DeviceDetailsPage() {
             <Info icon={HardDrive} label="Storage" value={data.storage || "Not recorded"} />
             <Info icon={Palette} label="Colour" value={data.color || "Not recorded"} />
             <Info icon={ShieldCheck} label="Condition" value={data.physical_condition || data.condition || "Not recorded"} />
+            <Info icon={ShieldCheck} label="Ownership status" value={data.ownership_status === "swapped_out" ? "Swapped out" : "Customer-owned"} />
             <Info icon={ClipboardList} label="Accessories received" value={data.accessories || "Not recorded"} />
             <Info icon={CalendarDays} label="Date registered" value={data.created_at ? new Date(data.created_at).toLocaleDateString() : "Not recorded"} />
           </div>
@@ -74,6 +76,11 @@ export default function DeviceDetailsPage() {
             <p className="mt-1 text-xs text-slate-500">Repair jobs linked to this exact phone record.</p>
           </div>
           <div className="p-4 sm:p-6"><DeviceRepairs deviceId={data.id} /></div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 sm:p-6">
+          <div className="mb-4"><h2 className="font-heading text-base font-bold text-slate-950">Issues, ownership & sale history</h2><p className="mt-1 text-xs text-slate-500">Record phone incidents, transfers, swaps and the original sale.</p></div>
+          <DeviceHistory deviceId={data.id} customerId={data.customer_id} />
         </section>
 
         <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-sm leading-6 text-blue-950">
