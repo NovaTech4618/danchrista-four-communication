@@ -59,7 +59,7 @@ export default function DeviceDetailsPage() {
           <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
             <Info icon={Hash} label="IMEI" value={data.imei || "Not recorded"} />
             <Info icon={Hash} label="Serial number" value={data.serial_number || "Not recorded"} />
-            <Info icon={UserRound} label="Customer" value={data.customers?.full_name || "Not linked"} />
+            <Info icon={UserRound} label={data.ownership_status === "swapped_out" ? "Previous customer" : "Current customer"} value={data.customers?.full_name || "Not linked"} />
             <Info icon={Phone} label="Customer phone" value={data.customers?.phone || "Not recorded"} />
             <Info icon={HardDrive} label="Storage" value={data.storage || "Not recorded"} />
             <Info icon={Palette} label="Colour" value={data.color || "Not recorded"} />
