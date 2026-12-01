@@ -32,19 +32,25 @@ export const deviceService = {
       p_new_customer_id: params.newCustomerId ?? null,
     });
   },
-  async getLinkableSaleItems(customerId: string) {
+  async getLinkableSaleItems(customerId: string, deviceId: string) {
     const [items, links] = await Promise.all([
       supabase.from("sale_items").select("id, quantity, sales!inner(id, sale_date, customer_id), inventory!inner(item_name, category, item_type)").eq("sales.customer_id", customerId).eq("quantity", 1),
-      supabase.from("device_sale_links").select("sale_item_id"),
+      supabase.from("device_sale_links").select("sale_item_id,device_id"),
     ]);
     if (items.error) return { data: null, error: items.error };
     if (links.error) return { data: null, error: links.error };
-    const linked = new Set((links.data || []).map((row) => row.sale_item_id));
+    const linkedCounts = new Map<string, number>();
+    const linkedToThisDevice = new Set<string>();
+    for (const link of links.data || []) {
+      linkedCounts.set(link.sale_item_id, (linkedCounts.get(link.sale_item_id) || 0) + 1);
+      if (link.device_id === deviceId) linkedToThisDevice.add(link.sale_item_id);
+    }
     const available = (items.data || []).filter((row) => {
       const inventory = row.inventory as { category?: string | null; item_type?: string | null } | null;
       const category = String(inventory?.category || "").toLowerCase();
       const itemType = String(inventory?.item_type || "").toLowerCase();
-      return !linked.has(row.id) && (["phones", "mobile phones"].includes(category) || itemType === "gadget");
+      const capacityAvailable = (linkedCounts.get(row.id) || 0) < row.quantity;
+      return !linkedToThisDevice.has(row.id) && capacityAvailable && (["phones", "mobile phones"].includes(category) || itemType === "gadget");
     });
     return { data: available, error: null };
   },
