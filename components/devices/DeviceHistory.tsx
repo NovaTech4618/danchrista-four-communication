@@ -129,14 +129,14 @@ export default function DeviceHistory({ deviceId, customerId, onChanged }: { dev
 
         <div className={panelClass}>
           <h3 className="text-sm font-bold text-slate-900">Link original sale</h3>
-          <p className="mt-1 text-xs text-slate-500">Connect a single-unit phone or gadget sale made to this phone's current customer.</p>
+          <p className="mt-1 text-xs text-slate-500">Connect an unlinked phone or gadget unit from a sale made to this phone's current customer.</p>
           <div className="mt-3 space-y-2">
             <select className={fieldClass} value={saleItemId} onChange={(e) => setSaleItemId(e.target.value)}>
               <option value="">Choose matching phone sale</option>
               {saleItems.map((item) => {
                 const sale = Array.isArray(item.sales) ? item.sales[0] : item.sales;
                 const inventory = Array.isArray(item.inventory) ? item.inventory[0] : item.inventory;
-                return <option key={item.id} value={item.id}>{inventory?.item_name || "Phone"} · {sale?.sale_date ? new Date(sale.sale_date).toLocaleDateString() : "Sale"}</option>;
+                return <option key={item.id} value={item.id}>{inventory?.item_name || "Phone"} · Qty {item.quantity} · {sale?.sale_date ? new Date(sale.sale_date).toLocaleDateString() : "Sale"}</option>;
               })}
             </select>
             <button type="button" disabled={busy || !saleItems.length} onClick={() => void linkSale()} className="min-h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-800 disabled:opacity-50">Link sale</button>
