@@ -80,7 +80,7 @@ export default function DeviceDetailsPage() {
 
         <section className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 sm:p-6">
           <div className="mb-4"><h2 className="font-heading text-base font-bold text-slate-950">Issues, ownership & sale history</h2><p className="mt-1 text-xs text-slate-500">Record phone incidents, transfers, swaps and the original sale.</p></div>
-          <DeviceHistory deviceId={data.id} customerId={data.customer_id} />
+          <DeviceHistory deviceId={data.id} customerId={data.customer_id} onChanged={() => void fetchDevice()} />
         </section>
 
         <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-sm leading-6 text-blue-950">
