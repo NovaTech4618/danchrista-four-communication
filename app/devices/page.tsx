@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight, ClipboardList, Clock3, Hash, MonitorSmartphone, Plus,
-  Search, Smartphone, UserRound, Wrench,
+  Search, Smartphone, UserRound, Wrench, Phone,
 } from "lucide-react";
 import { toast } from "sonner";
 import { getCurrentSession } from "@/lib/supabase";
