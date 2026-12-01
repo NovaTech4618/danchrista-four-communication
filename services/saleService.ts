@@ -13,7 +13,7 @@ export const saleService = {
   async getSaleById(id: string) {
     return await supabase
       .from("sales")
-      .select("*, customers(full_name), sale_items(*, inventory(item_name))")
+      .select("*, customers(full_name, phone), sale_items(*, inventory(item_name))")
       .eq("id", id)
       .single();
   },
