@@ -19,15 +19,17 @@ export default function SalesPage() {
 
   useEffect(() => { void staffService.getMyRole().then(({ data }) => setMyRole(data)); void saleService.getSales().then(({ data }) => setSales((data ?? []) as any[])); }, []);
 
-  function handleSaleCompleted() {
+  async function handleSaleCompleted() {
     setRefreshKey((prev) => prev + 1);
+    const { data } = await saleService.getSales();
+    setSales((data ?? []) as any[]);
   }
 
   return (
     <AppLayout>
       <div className="mx-auto max-w-[1180px] space-y-5 pb-4">
         <header className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1d6a54]">Shop sales</p><h1 className="text-2xl font-bold tracking-tight sm:text-3xl text-[#182a28]">Sales</h1><p className="text-sm text-[#74837e]">Sell stock quickly. Choose the item, quantity and payment.</p></div></header>
-        <SaleForm onSaleCompleted={handleSaleCompleted} />
+        <SaleForm onSaleCompleted={handleSaleCompleted} canViewProfit={myRole === "owner"} />
         {myRole === "owner" && <SalePriceApprovals />}
         <ReturnApprovalPanel />
         <SaleReturnsPanel sales={sales} />

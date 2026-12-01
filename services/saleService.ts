@@ -13,7 +13,7 @@ export const saleService = {
   async getSaleById(id: string) {
     return await supabase
       .from("sales")
-      .select("*, customers(full_name), sale_items(*, inventory(item_name))")
+      .select("*, customers(full_name, phone), sale_items(*, inventory(item_name))")
       .eq("id", id)
       .single();
   },
@@ -72,6 +72,7 @@ export const saleService = {
     notes: string | null;
     items: SaleItemInput[];
     idempotencyKey?: string;
+    amountPaid?: number;
   }) {
     const result = await supabase.rpc("create_sale", {
       p_customer_id: params.customerId,
@@ -82,6 +83,7 @@ export const saleService = {
       p_notes: params.notes,
       p_items: params.items,
       p_idempotency_key: params.idempotencyKey ?? null,
+      p_amount_paid: params.amountPaid ?? null,
     });
     if (!result.error && result.data) {
       const saleId = Array.isArray(result.data) ? result.data[0]?.id : result.data;
