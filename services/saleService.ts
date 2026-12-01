@@ -81,7 +81,8 @@ export const saleService = {
       p_staff_name: params.staffName,
       p_notes: params.notes,
       p_items: params.items,
-      p_idempotency_key: params.idempotencyKey ?? null,\n      p_amount_paid: params.amountPaid ?? null,
+      p_idempotency_key: params.idempotencyKey ?? null,
+      p_amount_paid: params.amountPaid ?? null,
     });
     if (!result.error && result.data) {
       const saleId = Array.isArray(result.data) ? result.data[0]?.id : result.data;
