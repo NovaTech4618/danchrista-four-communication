@@ -31,6 +31,20 @@ create table if not exists public.device_sale_links (
   linked_at timestamptz not null default now(),
   constraint device_sale_links_device_sale_item_unique unique(device_id,sale_item_id)
 );
+alter table public.device_sale_links drop constraint if exists device_sale_links_device_unique;
+alter table public.device_sale_links drop constraint if exists device_sale_links_sale_item_unique;
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.device_sale_links'::regclass
+      and conname='device_sale_links_device_sale_item_unique'
+  ) then
+    alter table public.device_sale_links
+      add constraint device_sale_links_device_sale_item_unique unique(device_id,sale_item_id);
+  end if;
+end $;
+
 alter table public.device_events enable row level security;
 alter table public.device_sale_links enable row level security;
 drop policy if exists device_events_company_select on public.device_events;
