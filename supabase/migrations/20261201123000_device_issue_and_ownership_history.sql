@@ -20,8 +20,6 @@ create table if not exists public.device_events (
 );
 create index if not exists device_events_device_created_idx on public.device_events(company_id,device_id,created_at desc);
 create index if not exists device_events_related_device_idx on public.device_events(company_id,related_device_id,created_at desc);
-create index if not exists device_sale_links_device_linked_idx on public.device_sale_links(company_id,device_id,linked_at desc);
-
 create table if not exists public.device_sale_links (
   id uuid primary key default gen_random_uuid(),
   company_id uuid not null references public.companies(id),
@@ -31,9 +29,10 @@ create table if not exists public.device_sale_links (
   linked_at timestamptz not null default now(),
   constraint device_sale_links_device_sale_item_unique unique(device_id,sale_item_id)
 );
+create index if not exists device_sale_links_device_linked_idx on public.device_sale_links(company_id,device_id,linked_at desc);
 alter table public.device_sale_links drop constraint if exists device_sale_links_device_unique;
 alter table public.device_sale_links drop constraint if exists device_sale_links_sale_item_unique;
-do $
+do $migration$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -43,7 +42,8 @@ begin
     alter table public.device_sale_links
       add constraint device_sale_links_device_sale_item_unique unique(device_id,sale_item_id);
   end if;
-end $;
+end
+$migration$;
 
 alter table public.device_events enable row level security;
 alter table public.device_sale_links enable row level security;
