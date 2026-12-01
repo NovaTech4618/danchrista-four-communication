@@ -13,14 +13,15 @@ type SaleOption = { id: string; quantity: number; sales: { id: string; sale_date
 const fieldClass = "h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10";
 const panelClass = "rounded-xl border border-slate-200 bg-white p-4";
 
-export default function DeviceHistory({ deviceId, customerId }: { deviceId: string; customerId: string }) {
+export default function DeviceHistory({ deviceId, customerId, onChanged }: { deviceId: string; customerId: string; onChanged?: () => void }) {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [devices, setDevices] = useState<DeviceOption[]>([]);
   const [events, setEvents] = useState<DeviceEvent[]>([]);
   const [saleItems, setSaleItems] = useState<SaleOption[]>([]);
   const [issueTitle, setIssueTitle] = useState("");
   const [issueDetails, setIssueDetails] = useState("");
-  const [newCustomerId, setNewCustomerId] = useState("");
+  const [transferCustomerId, setTransferCustomerId] = useState("");
+  const [swapCustomerId, setSwapCustomerId] = useState("");
   const [replacementDeviceId, setReplacementDeviceId] = useState("");
   const [saleItemId, setSaleItemId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,6 +53,7 @@ export default function DeviceHistory({ deviceId, customerId }: { deviceId: stri
     if (error) { toast.error(error.message); return false; }
     toast.success("Phone history updated.");
     await load();
+    onChanged?.();
     return true;
   }
 
@@ -62,13 +64,13 @@ export default function DeviceHistory({ deviceId, customerId }: { deviceId: stri
   }
 
   async function transferOwnership() {
-    if (!newCustomerId) return toast.error("Choose the new customer.");
+    if (!transferCustomerId) return toast.error("Choose the new customer.");
     const ok = await saveEvent({ deviceId, eventType: "ownership_transfer", title: "Ownership transferred", details: "Phone ownership was transferred to a new customer.", newCustomerId });
     if (ok) setNewCustomerId("");
   }
 
   async function recordSwap() {
-    if (!replacementDeviceId || !newCustomerId) return toast.error("Choose the replacement phone and customer.");
+    if (!replacementDeviceId || !swapCustomerId) return toast.error("Choose the replacement phone and customer.");
     const ok = await saveEvent({ deviceId, eventType: "swap", title: "Phone swapped", details: "This phone was swapped for the selected replacement phone.", relatedDeviceId: replacementDeviceId, newCustomerId });
     if (ok) { setReplacementDeviceId(""); setNewCustomerId(""); }
   }
@@ -101,7 +103,7 @@ export default function DeviceHistory({ deviceId, customerId }: { deviceId: stri
           <h3 className="text-sm font-bold text-slate-900">Ownership transfer</h3>
           <p className="mt-1 text-xs text-slate-500">Move the phone record to its new customer and keep the previous owner in history.</p>
           <div className="mt-3 space-y-2">
-            <select className={fieldClass} value={newCustomerId} onChange={(e) => setNewCustomerId(e.target.value)}>
+            <select className={fieldClass} value={transferCustomerId} onChange={(e) => setTransferCustomerId(e.target.value)}>
               <option value="">Choose new customer</option>
               {customers.filter((customer) => customer.id !== customerId).map((customer) => <option key={customer.id} value={customer.id}>{customer.full_name}{customer.phone ? " · " + customer.phone : ""}</option>)}
             </select>
@@ -117,7 +119,7 @@ export default function DeviceHistory({ deviceId, customerId }: { deviceId: stri
               <option value="">Choose replacement phone record</option>
               {otherDevices.map((device) => <option key={device.id} value={device.id}>{device.brand} {device.model}{device.imei ? " · " + device.imei : device.serial_number ? " · " + device.serial_number : ""}</option>)}
             </select>
-            <select className={fieldClass} value={newCustomerId} onChange={(e) => setNewCustomerId(e.target.value)}>
+            <select className={fieldClass} value={swapCustomerId} onChange={(e) => setSwapCustomerId(e.target.value)}>
               <option value="">Choose customer receiving replacement</option>
               {customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.full_name}{customer.phone ? " · " + customer.phone : ""}</option>)}
             </select>
@@ -154,9 +156,9 @@ export default function DeviceHistory({ deviceId, customerId }: { deviceId: stri
               <li key={event.id} className="border-l-2 border-emerald-200 pl-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-semibold text-slate-800">{event.title}</span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">{event.event_type.replaceAll("_", " ")}</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">{event.event_type.split("_").join(" ")}</span>
                 </div>
-                {event.details && <p className="mt-1 text-sm text-slate-600">{event.details}</p>}
+                {event.details && <p className="mt-1 text-sm text-slate-600">{event.details}</p>}{event.related_device_id && <p className="mt-1 text-xs text-slate-500">Related phone: {devices.find((item) => item.id === event.related_device_id)?.brand || "Phone"} {devices.find((item) => item.id === event.related_device_id)?.model || ""}</p>}
                 <p className="mt-1 text-xs text-slate-400">{new Date(event.created_at).toLocaleString()}</p>
               </li>
             ))}
