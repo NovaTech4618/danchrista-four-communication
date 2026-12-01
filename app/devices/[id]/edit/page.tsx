@@ -50,7 +50,7 @@ export default function EditDevicePage() {
     setSaving(true);
     const { error } = await deviceService.updateDevice(params.id, {
       device_type: form.device_type.trim(), brand: form.brand.trim(), model: form.model.trim(),
-      serial_number: form.serial_number.trim() || null, color: form.color.trim() || null,
+      imei: form.imei.trim() || null, serial_number: form.serial_number.trim() || null, color: form.color.trim() || null,
       condition: form.condition.trim() || null, accessories: form.accessories.trim() || null,
       problem: form.problem.trim(),
     });
