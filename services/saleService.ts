@@ -72,6 +72,7 @@ export const saleService = {
     notes: string | null;
     items: SaleItemInput[];
     idempotencyKey?: string;
+    amountPaid?: number;
   }) {
     const result = await supabase.rpc("create_sale", {
       p_customer_id: params.customerId,
