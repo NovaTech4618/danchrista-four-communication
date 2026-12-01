@@ -90,7 +90,7 @@ begin
  if not found then raise exception 'Active customer-owned phone record not found'; end if;
  select si.sale_id,si.quantity,s.customer_id,i.category,i.item_type,s.branch_id into v_sale_id,v_qty,v_sale_customer,v_category,v_item_type,v_branch
  from public.sale_items si join public.sales s on s.id=si.sale_id and s.company_id=v_company join public.inventory i on i.id=si.inventory_id and i.company_id=v_company
- where si.id=p_sale_item_id and si.company_id=v_company;
+ where si.id=p_sale_item_id and si.company_id=v_company for update of si;
  if not found then raise exception 'Sale item not found'; end if;
  if v_branch is not null and not public.user_has_branch_access(v_branch) then raise exception 'Branch access denied'; end if;
  if lower(coalesce(v_category,'')) not in ('phones','mobile phones') and lower(coalesce(v_item_type,''))<>'gadget' then raise exception 'This sale item is not classified as a phone or gadget'; end if;
