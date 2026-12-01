@@ -33,7 +33,9 @@ create table if not exists public.device_sale_links (
 );
 alter table public.device_events enable row level security;
 alter table public.device_sale_links enable row level security;
+drop policy if exists device_events_company_select on public.device_events;
 create policy device_events_company_select on public.device_events for select to authenticated using (company_id=public.get_my_company_id());
+drop policy if exists device_sale_links_company_select on public.device_sale_links;
 create policy device_sale_links_company_select on public.device_sale_links for select to authenticated using (company_id=public.get_my_company_id());
 revoke all on public.device_events,public.device_sale_links from anon,authenticated;
 grant select on public.device_events,public.device_sale_links to authenticated;
@@ -72,17 +74,18 @@ grant execute on function public.record_device_event(uuid,text,text,text,uuid,uu
 
 create or replace function public.link_device_to_sale_item(p_device_id uuid,p_sale_item_id uuid)
 returns uuid language plpgsql security definer set search_path=public as $$
-declare v_user uuid:=auth.uid(); v_company uuid; v_customer uuid; v_sale_customer uuid; v_qty integer; v_category text; v_item_type text; v_link_id uuid; v_sale_id uuid;
+declare v_user uuid:=auth.uid(); v_company uuid; v_customer uuid; v_sale_customer uuid; v_qty integer; v_category text; v_item_type text; v_link_id uuid; v_sale_id uuid; v_branch uuid;
 begin
  if v_user is null then raise exception 'Authentication required'; end if;
  v_company:=public.get_my_company_id();
  if not public.has_permission('sales.manage') then raise exception 'You do not have permission to link sold phones'; end if;
  select d.customer_id into v_customer from public.devices d where d.id=p_device_id and d.company_id=v_company and d.ownership_status='customer_owned';
  if not found then raise exception 'Active customer-owned phone record not found'; end if;
- select si.sale_id,si.quantity,s.customer_id,i.category,i.item_type into v_sale_id,v_qty,v_sale_customer,v_category,v_item_type
+ select si.sale_id,si.quantity,s.customer_id,i.category,i.item_type,s.branch_id into v_sale_id,v_qty,v_sale_customer,v_category,v_item_type,v_branch
  from public.sale_items si join public.sales s on s.id=si.sale_id and s.company_id=v_company join public.inventory i on i.id=si.inventory_id and i.company_id=v_company
  where si.id=p_sale_item_id and si.company_id=v_company;
  if not found then raise exception 'Sale item not found'; end if;
+ if v_branch is not null and not public.user_has_branch_access(v_branch) then raise exception 'Branch access denied'; end if;
  if v_qty<>1 then raise exception 'Only a single-unit phone sale can be linked to one phone record'; end if;
  if lower(coalesce(v_category,'')) not in ('phones','mobile phones') and lower(coalesce(v_item_type,''))<>'gadget' then raise exception 'This sale item is not classified as a phone or gadget'; end if;
  if v_sale_customer is null or v_sale_customer<>v_customer then raise exception 'The sale customer must match the current phone owner'; end if;
