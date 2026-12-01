@@ -181,6 +181,7 @@ export default function SaleForm({ onSaleCompleted, canViewProfit = false }: Sal
       customerId: customerId || null, paymentMethod, paymentAccount, discount: discountAmount, staffName: null, notes: null,
       items: cart.map((line) => ({ inventory_id: line.inventory_id, quantity: line.quantity, unit_price: line.unit_price, price_override: line.price_override })),
       idempotencyKey,
+      amountPaid: paidNow,
     });
     setLoading(false);
     if (error) return toast.error(error.message);
