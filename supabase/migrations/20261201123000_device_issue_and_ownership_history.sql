@@ -36,7 +36,7 @@ alter table public.device_sale_links enable row level security;
 drop policy if exists device_events_company_select on public.device_events;
 create policy device_events_company_select on public.device_events for select to authenticated using (company_id=public.get_my_company_id());
 drop policy if exists device_sale_links_company_select on public.device_sale_links;
-create policy device_sale_links_company_select on public.device_sale_links for select to authenticated using (company_id=public.get_my_company_id());
+create policy device_sale_links_company_select on public.device_sale_links for select to authenticated using (company_id=public.get_my_company_id() and (public.has_permission('sales.manage') or public.has_permission('reports.view')));
 revoke all on public.device_events,public.device_sale_links from anon,authenticated;
 grant select on public.device_events,public.device_sale_links to authenticated;
 
