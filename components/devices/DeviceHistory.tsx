@@ -26,7 +26,7 @@ export default function DeviceHistory({ deviceId, customerId }: { deviceId: stri
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  const otherDevices = useMemo(() => devices.filter((item) => item.id !== deviceId), [devices, deviceId]);
+  const otherDevices = useMemo(() => devices.filter((item) => item.id !== deviceId && item.ownership_status !== "swapped_out"), [devices, deviceId]);
 
   useEffect(() => { void load(); }, [deviceId, customerId]);
 
