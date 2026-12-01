@@ -22,7 +22,10 @@ export default function NewRepairPage() {
   const [deviceType, setDeviceType] = useState("Phone");
   const [brand, setBrand] = useState("");
   const [model, setModel] = useState("");
+  const [imei, setImei] = useState("");
   const [serial, setSerial] = useState("");
+  const [storage, setStorage] = useState("");
+  const [physicalCondition, setPhysicalCondition] = useState("");
   const [color, setColor] = useState("");
   const [issue, setIssue] = useState("");
   const [technician, setTechnician] = useState("");
@@ -48,7 +51,7 @@ export default function NewRepairPage() {
 
     setLoading(true);
     try {
-      const { data, error } = await supabase.rpc("create_walk_in_repair", {
+      const { data, error } = await supabase.rpc("create_walk_in_repair_with_device_details", {
         p_customer_name: customerName.trim(),
         p_phone: phone.trim(),
         p_device_type: deviceType.trim() || "Phone",
@@ -64,6 +67,9 @@ export default function NewRepairPage() {
         p_priority: priority,
         p_expected_completion_date: null,
         p_service_type: serviceType,
+        p_imei: imei.trim() || null,
+        p_storage: storage.trim() || null,
+        p_physical_condition: physicalCondition.trim() || null,
       });
 
       if (error) throw new Error(error.message);
@@ -102,7 +108,10 @@ export default function NewRepairPage() {
               <div><label className="mb-1.5 block text-sm font-medium text-slate-700">Type</label><select className={select} value={deviceType} onChange={(e) => setDeviceType(e.target.value)}><option>Phone</option><option>Tablet</option><option>Laptop</option><option>Watch</option><option>Other</option></select></div>
               <div><label className="mb-1.5 block text-sm font-medium text-slate-700">Brand</label><select className={select} value={brand} onChange={(e) => { setBrand(e.target.value); setModel(""); }}><option value="">Select brand</option>{brands.map((item) => <option key={item}>{item}</option>)}</select></div>
               <div><label className="mb-1.5 block text-sm font-medium text-slate-700">Model</label><Input className={input} value={model} onChange={(e) => setModel(e.target.value)} placeholder="Enter phone model (e.g. iPhone 13 Pro Max)" required /></div>
-              <div><label className="mb-1.5 block text-sm font-medium text-slate-700">IMEI / Serial</label><Input className={input} value={serial} onChange={(e) => setSerial(e.target.value)} placeholder="Optional" /></div>
+              <div><label className="mb-1.5 block text-sm font-medium text-slate-700">IMEI</label><Input className={input} value={imei} onChange={(e) => setImei(e.target.value)} placeholder="Optional" inputMode="numeric" /></div>
+              <div><label className="mb-1.5 block text-sm font-medium text-slate-700">Serial number</label><Input className={input} value={serial} onChange={(e) => setSerial(e.target.value)} placeholder="Optional" /></div>
+              <div><label className="mb-1.5 block text-sm font-medium text-slate-700">Storage</label><Input className={input} value={storage} onChange={(e) => setStorage(e.target.value)} placeholder="e.g. 128GB (optional)" /></div>
+              <div><label className="mb-1.5 block text-sm font-medium text-slate-700">Physical condition</label><Input className={input} value={physicalCondition} onChange={(e) => setPhysicalCondition(e.target.value)} placeholder="e.g. Cracked screen (optional)" /></div>
               <div><label className="mb-1.5 block text-sm font-medium text-slate-700">Color</label><Input className={input} value={color} onChange={(e) => setColor(e.target.value)} placeholder="Optional" /></div>
             </CardContent>
           </Card>
