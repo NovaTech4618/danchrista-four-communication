@@ -65,14 +65,14 @@ export default function DeviceHistory({ deviceId, customerId, onChanged }: { dev
 
   async function transferOwnership() {
     if (!transferCustomerId) return toast.error("Choose the new customer.");
-    const ok = await saveEvent({ deviceId, eventType: "ownership_transfer", title: "Ownership transferred", details: "Phone ownership was transferred to a new customer.", newCustomerId });
-    if (ok) setNewCustomerId("");
+    const ok = await saveEvent({ deviceId, eventType: "ownership_transfer", title: "Ownership transferred", details: "Phone ownership was transferred to a new customer.", newCustomerId: transferCustomerId });
+    if (ok) setTransferCustomerId("");
   }
 
   async function recordSwap() {
     if (!replacementDeviceId || !swapCustomerId) return toast.error("Choose the replacement phone and customer.");
-    const ok = await saveEvent({ deviceId, eventType: "swap", title: "Phone swapped", details: "This phone was swapped for the selected replacement phone.", relatedDeviceId: replacementDeviceId, newCustomerId });
-    if (ok) { setReplacementDeviceId(""); setNewCustomerId(""); }
+    const ok = await saveEvent({ deviceId, eventType: "swap", title: "Phone swapped", details: "This phone was swapped for the selected replacement phone.", relatedDeviceId: replacementDeviceId, newCustomerId: swapCustomerId });
+    if (ok) { setReplacementDeviceId(""); setSwapCustomerId(""); }
   }
 
   async function linkSale() {
