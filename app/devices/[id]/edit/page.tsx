@@ -29,7 +29,7 @@ export default function EditDevicePage() {
       }
       setForm({
         device_type: data.device_type || "", brand: data.brand || "", model: data.model || "",
-        serial_number: data.serial_number || "", color: data.color || "", condition: data.condition || "",
+        imei: data.imei || "", serial_number: data.serial_number || "", color: data.color || "", condition: data.condition || "",
         accessories: data.accessories || "", problem: data.problem || "",
       });
       setLoading(false);
