@@ -14,7 +14,7 @@ import InventoryImage from "@/components/inventory/InventoryImage";
 import { ChevronRight, Package, Smartphone } from "lucide-react";
 
 type CartLine = { inventory_id: string; item_name: string; quantity: number; unit_price: number; available: number; cost: number; selling_price: number; minimum_selling_price: number; price_override: boolean };
-type SaleFormProps = { onSaleCompleted: () => void };
+type SaleFormProps = { onSaleCompleted: () => void; canViewProfit?: boolean };
 type PriceControlledInventory = InventoryItem & { minimum_selling_price?: number };
 
 const ANDROID_BRANDS = ["itel", "Infinix", "Tecno", "Redmi", "Huawei", "Oppo", "Vivo", "Gionee", "Nokia"];
@@ -26,14 +26,18 @@ const PHONE_PARTS: Record<string, string[]> = {
 const money = (n: number) => `₦${Number(n || 0).toLocaleString("en-NG", { maximumFractionDigits: 0 })}`;
 function isAccessory(item: InventoryItem) {
   const category = (item.category || "").trim().toLowerCase();
-  return item.item_type === "accessory" || item.item_type === "gadget" || category === "accessories" || category === "gadgets & accessories";
+  return item.item_type === "accessory" || category === "accessories";
+}
+function isPhoneOrGadget(item: InventoryItem) {
+  const category = (item.category || "").trim().toLowerCase();
+  return item.item_type === "gadget" || category === "phones" || category === "mobile phones";
 }
 const selectClass = "h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[#1d6a54] focus:ring-2 focus:ring-[#1d6a54]/10";
 
-export default function SaleForm({ onSaleCompleted }: SaleFormProps) {
+export default function SaleForm({ onSaleCompleted, canViewProfit = false }: SaleFormProps) {
   const [customers, setCustomers] = useState<{ id: string; full_name: string; phone?: string | null }[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
-  const [saleSection, setSaleSection] = useState<"Phone Parts" | "Accessories">("Phone Parts");
+  const [saleSection, setSaleSection] = useState<"Phone Parts" | "Phones & Gadgets" | "Accessories">("Phone Parts");
   const [accessoryQuery, setAccessoryQuery] = useState("");
   const [selectedBrand, setSelectedBrand] = useState("iPhone");
   const [selectedPartType, setSelectedPartType] = useState("Charging Flex");
@@ -45,7 +49,7 @@ export default function SaleForm({ onSaleCompleted }: SaleFormProps) {
   const [showCustomer, setShowCustomer] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("Cash");
   const [paymentAccount, setPaymentAccount] = useState<string>(CASH_ACCOUNT);
-  const [cashReceived, setCashReceived] = useState("");
+  const [amountPaid, setAmountPaid] = useState("");
   const [discount, setDiscount] = useState("0");
   const [cart, setCart] = useState<CartLine[]>([]);
   const [loading, setLoading] = useState(false);
@@ -66,6 +70,11 @@ export default function SaleForm({ onSaleCompleted }: SaleFormProps) {
   }), [inventory]);
 
   const accessories = useMemo(() => inventory.filter(isAccessory), [inventory]);
+  const phonesAndGadgets = useMemo(() => inventory.filter(isPhoneOrGadget), [inventory]);
+  const visiblePhones = useMemo(() => {
+    const needle = accessoryQuery.trim().toLowerCase();
+    return phonesAndGadgets.filter((item) => !needle || `${item.item_name} ${item.subcategory || ""} ${item.brand || ""} ${item.sku || ""}`.toLowerCase().includes(needle));
+  }, [phonesAndGadgets, accessoryQuery]);
   const visibleAccessories = useMemo(() => {
     const needle = accessoryQuery.trim().toLowerCase();
     return accessories.filter((item) => !needle || `${item.item_name} ${item.subcategory || ""} ${item.brand || ""} ${item.sku || ""}`.toLowerCase().includes(needle));
@@ -82,7 +91,7 @@ export default function SaleForm({ onSaleCompleted }: SaleFormProps) {
 
   const variants = useMemo(() => Array.from(new Set(modelItems.map((item) => item.item_name.match(/ - (.+)$/)?.[1]).filter((variant): variant is string => Boolean(variant)))), [modelItems]);
 
-  function chooseSaleSection(section: "Phone Parts" | "Accessories") {
+  function chooseSaleSection(section: "Phone Parts" | "Phones & Gadgets" | "Accessories") {
     setSaleSection(section);
     setSelectedItemId("");
     setSelectedQty("1");
@@ -97,7 +106,7 @@ export default function SaleForm({ onSaleCompleted }: SaleFormProps) {
   function handlePaymentMethod(value: string) {
     setPaymentMethod(value);
     setPaymentAccount(value === "Cash" ? CASH_ACCOUNT : TRANSFER_ACCOUNTS[0]);
-    if (value !== "Cash") setCashReceived("");
+    setAmountPaid("");
   }
 
   function chooseBrand(brand: string) {
@@ -157,12 +166,14 @@ export default function SaleForm({ onSaleCompleted }: SaleFormProps) {
       setLoading(false);
       if (error) return toast.error(error.message);
       toast.success("Boss approval requested. The sale has not been recorded yet.");
-      setCart([]); setCustomerId(""); setDiscount("0"); setCashReceived(""); setShowCustomer(false); setSaleAttemptKey(null); setSaleAttemptSignature(null); void loadOptions(); onSaleCompleted(); return;
+      setCart([]); setCustomerId(""); setDiscount("0"); setAmountPaid(""); setShowCustomer(false); setSaleAttemptKey(null); setSaleAttemptSignature(null); void loadOptions(); onSaleCompleted(); return;
     }
 
-    if (paymentMethod === "Cash" && (!Number.isFinite(Number(cashReceived)) || Number(cashReceived) < total)) return toast.error("Enter the cash received. It must cover the sale total.");
+    const paidNow = amountPaid.trim() === "" ? total : Number(amountPaid);
+    if (!Number.isFinite(paidNow) || paidNow < 0 || paidNow > total) return toast.error("Amount paid must be between zero and the sale total.");
+    if (paidNow < total && !customerId) return toast.error("Select a customer before recording an outstanding balance.");
 
-    const attemptSignature = JSON.stringify({ customerId: customerId || null, paymentMethod, paymentAccount, discount: discountAmount, items: cart.map((line) => ({ inventory_id: line.inventory_id, quantity: line.quantity, unit_price: line.unit_price, price_override: line.price_override })) });
+    const attemptSignature = JSON.stringify({ customerId: customerId || null, paymentMethod, paymentAccount, discount: discountAmount, amountPaid: paidNow, items: cart.map((line) => ({ inventory_id: line.inventory_id, quantity: line.quantity, unit_price: line.unit_price, price_override: line.price_override })) });
     const idempotencyKey = saleAttemptKey && saleAttemptSignature === attemptSignature ? saleAttemptKey : crypto.randomUUID();
     setSaleAttemptKey(idempotencyKey); setSaleAttemptSignature(attemptSignature); setLoading(true);
 
@@ -170,11 +181,12 @@ export default function SaleForm({ onSaleCompleted }: SaleFormProps) {
       customerId: customerId || null, paymentMethod, paymentAccount, discount: discountAmount, staffName: null, notes: null,
       items: cart.map((line) => ({ inventory_id: line.inventory_id, quantity: line.quantity, unit_price: line.unit_price, price_override: line.price_override })),
       idempotencyKey,
+      amountPaid: paidNow,
     });
     setLoading(false);
     if (error) return toast.error(error.message);
     toast.success("Sale recorded. Stock reduced automatically.");
-    setCart([]); setCustomerId(""); setDiscount("0"); setCashReceived(""); setShowCustomer(false); setSaleAttemptKey(null); setSaleAttemptSignature(null); void loadOptions(); onSaleCompleted();
+    setCart([]); setCustomerId(""); setDiscount("0"); setAmountPaid(""); setShowCustomer(false); setSaleAttemptKey(null); setSaleAttemptSignature(null); void loadOptions(); onSaleCompleted();
   }
 
   const selectedItem = inventory.find((item) => item.id === selectedItemId);
@@ -184,13 +196,13 @@ export default function SaleForm({ onSaleCompleted }: SaleFormProps) {
       <header className="border-b border-[#edf0ed] px-5 py-5 sm:px-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#1d6a54]">Walk-in first</p><h2 className="mt-1 font-heading text-xl font-bold text-[#182a28]">New sale</h2><p className="mt-1 text-xs leading-5 text-[#74837e]">Tap the goods you want. The selected item comes directly from Inventory.</p></div>
-          <div className="rounded-xl bg-[#f7f8f5] px-4 py-2.5 text-right"><p className="text-[10px] font-semibold uppercase tracking-wide text-[#74837e]">Estimated profit</p><p className="font-heading text-lg font-bold text-[#182a28]">{money(estimatedGrossProfit)}</p></div>
+          <div className="rounded-xl bg-[#f7f8f5] px-4 py-2.5 text-right">{canViewProfit && <><p className="text-[10px] font-semibold uppercase tracking-wide text-[#74837e]">Estimated profit</p><p className="font-heading text-lg font-bold text-[#182a28]">{money(estimatedGrossProfit)}</p></>}</div>
         </div>
       </header>
 
       <div className="space-y-5 p-5 sm:p-6">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Choose goods type">
-          {(["Phone Parts", "Accessories"] as const).map((section) => (
+          {(["Phone Parts", "Phones & Gadgets", "Accessories"] as const).map((section) => (
             <button key={section} type="button" onClick={() => chooseSaleSection(section)} aria-pressed={saleSection === section}
               className={`min-h-10 rounded-xl border px-4 text-sm font-bold transition ${saleSection === section ? "border-[#123b34] bg-[#123b34] text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>
               {section}
@@ -230,6 +242,12 @@ export default function SaleForm({ onSaleCompleted }: SaleFormProps) {
             )}
 
             {selectedItem && !isAccessory(selectedItem) && <SelectedItem item={selectedItem} quantity={selectedQty} onQuantityChange={setSelectedQty} onAdd={addToCart} />}
+          </div>
+        ) : saleSection === "Phones & Gadgets" ? (
+          <div className="rounded-2xl border border-[#e6ebe7] bg-[#fbfcfa] p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Shop phones & gadgets</p><p className="mt-1 text-sm text-slate-600">Choose an available handset or gadget recorded in Inventory.</p></div><Input aria-label="Search phones and gadgets" placeholder="Search name, brand or code…" value={accessoryQuery} onChange={(event) => setAccessoryQuery(event.target.value)} className="sm:max-w-xs" /></div>
+            {visiblePhones.length ? <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{visiblePhones.map((item) => <button key={item.id} type="button" disabled={item.quantity <= 0} onClick={() => { setSelectedItemId(item.id); setSelectedQty("1"); }} aria-pressed={selectedItemId === item.id} className={`min-w-0 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${selectedItemId === item.id ? "border-[#1d6a54] bg-[#eef4f1] ring-2 ring-[#1d6a54]/10" : "border-slate-200 bg-white hover:border-slate-300"}`}><InventoryImage src={item.image_url} alt={item.item_name} size="sm" /><p className="mt-2 line-clamp-2 text-sm font-bold text-slate-800">{item.item_name}</p><p className="mt-1 truncate text-xs text-slate-500">{[item.brand, item.subcategory].filter(Boolean).join(" · ") || "Phone / gadget"}</p><p className="mt-2 text-sm font-bold text-[#123b34]">{money(Number(item.selling_price))}</p><p className="mt-1 text-[10px] text-slate-500">{item.quantity > 0 ? `${item.quantity} in stock` : "Out of stock"}</p></button>)}</div> : <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center"><p className="text-sm font-semibold text-slate-800">{accessoryQuery.trim() ? "No matching phones or gadgets" : "No phones or gadgets in inventory yet"}</p><p className="mt-1 text-xs leading-5 text-slate-500">Record handset and gadget stock in Inventory before selling.</p></div>}
+            {selectedItem && isPhoneOrGadget(selectedItem) && <SelectedItem item={selectedItem} quantity={selectedQty} onQuantityChange={setSelectedQty} onAdd={addToCart} />}
           </div>
         ) : (
           <div className="rounded-2xl border border-[#e6ebe7] bg-[#fbfcfa] p-4">
@@ -272,7 +290,7 @@ export default function SaleForm({ onSaleCompleted }: SaleFormProps) {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <label className="text-xs font-semibold text-[#687974]">Payment method<select className={`${selectClass} mt-1`} value={paymentMethod} onChange={(e) => handlePaymentMethod(e.target.value)}>{PAYMENT_METHODS.map((method) => <option key={method} value={method}>{method}</option>)}</select></label>
           <label className="text-xs font-semibold text-[#687974]">Payment account<select className={`${selectClass} mt-1`} value={paymentAccount} onChange={(e) => setPaymentAccount(e.target.value)}>{paymentMethod === "Cash" ? <option value="Cash">Cash</option> : TRANSFER_ACCOUNTS.map((account) => <option key={account} value={account}>{account}</option>)}</select></label>
-          {paymentMethod === "Cash" && <label className="text-xs font-semibold text-[#687974]">Cash received (₦)<Input className={`${selectClass} mt-1`} type="number" min={total} step="0.01" inputMode="decimal" value={cashReceived} onChange={(e) => setCashReceived(e.target.value)} placeholder={String(total)} /></label>}
+          <label className="text-xs font-semibold text-[#687974]">Amount paid now (₦)<Input className={`${selectClass} mt-1`} type="number" min="0" max={total} step="0.01" inputMode="decimal" value={amountPaid} onChange={(e) => setAmountPaid(e.target.value)} placeholder={String(total)} /></label>
           <label className="text-xs font-semibold text-[#687974]">Discount<select className={`${selectClass} mt-1`} value={discount} onChange={(e) => setDiscount(e.target.value)}><option value="0">No discount</option><option value="500">₦500</option><option value="1000">₦1,000</option><option value="2000">₦2,000</option></select></label>
         </div>
 
@@ -282,7 +300,7 @@ export default function SaleForm({ onSaleCompleted }: SaleFormProps) {
         </div>
 
         <div className="flex flex-col gap-4 rounded-2xl bg-[#123b34] p-4 text-white sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          <div><p className="text-xs text-[#c7d8d2]">{cart.length} item{cart.length === 1 ? "" : "s"} · Subtotal {money(subtotal)}</p><p className="mt-1 font-heading text-2xl font-bold">{money(total)}</p>{paymentMethod === "Cash" && Number(cashReceived) >= total && total > 0 && <p className="mt-1 text-sm font-semibold text-[#8fe0b4]">Change due: {money(Number(cashReceived) - total)}</p>}</div>
+          <div><p className="text-xs text-[#c7d8d2]">{cart.length} item{cart.length === 1 ? "" : "s"} · Subtotal {money(subtotal)}</p><p className="mt-1 font-heading text-2xl font-bold">{money(total)}</p>{(amountPaid.trim() === "" ? total : Number(amountPaid)) < total && <p className="mt-1 text-sm font-semibold text-[#f6d18c]">Outstanding: {money(total - Math.max(0, Number(amountPaid) || 0))}</p>}</div>
           <Button onClick={complete} disabled={loading || !cart.length} className="h-12 rounded-xl bg-[#d7a95a] px-7 font-bold text-[#123b34] hover:bg-[#e5bc75]">{loading ? "Processing…" : cart.some((line) => line.unit_price < line.minimum_selling_price) || total < cart.reduce((sum, line) => sum + line.quantity * line.minimum_selling_price, 0) ? "Request Boss approval" : "Complete sale"}</Button>
         </div>
       </div>
