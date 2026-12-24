@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Boxes, ChevronDown, ClipboardList, HandCoins, Home, LogOut, MessageCircle, Package, Search, Settings, ShoppingCart, Users, Wrench, UserRound, Landmark } from "lucide-react";
+import { BarChart3, Bot, Boxes, ChevronDown, ClipboardList, HandCoins, Home, LogOut, MessageCircle, Package, Search, Settings, ShoppingCart, Users, Wrench, UserRound, Landmark } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { staffService } from "@/services/staffService";
 import { companyService } from "@/services/companyService";
@@ -34,6 +34,7 @@ const groups: { label: string; items: NavItem[] }[] = [
   ] },
   { label: "People & tools", items: [
     { title: "Staff", url: "/staff", icon: Users, permission: "staff" },
+    { title: "Shop Assistant", url: "/assistant", icon: Bot, permission: "assistant" },
     { title: "WhatsApp", url: "/whatsapp", icon: MessageCircle, permission: "whatsapp" },
     { title: "Search", url: "/search", icon: Search, permission: "search" },
   ] },
