@@ -176,8 +176,8 @@ export default function PartsCollectionPage() {
             <button type="button" onClick={() => setActiveView("outstanding")} aria-pressed={activeView === "outstanding"} className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${activeView === "outstanding" ? "bg-[#123b34] text-white shadow-sm" : "text-[#536660] hover:bg-[#f2f6f3]"}`}>
               <RotateCcw className="size-4" /> Outstanding ({stillOut})
             </button>
-            <button type="button" onClick={() => setActiveView("given")} aria-pressed={activeView === "given"} className="flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-[#536660] hover:bg-[#f2f6f3]"><ArrowDownToLine className="size-4" /> Given out record</button>
-            <button type="button" onClick={() => setActiveView("taken")} aria-pressed={activeView === "taken"} className="flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-[#536660] hover:bg-[#f2f6f3]"><Undo2 className="size-4" /> Taken in record</button>
+            <button type="button" onClick={() => setActiveView("given")} aria-pressed={activeView === "given"} className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${activeView === "given" ? "bg-[#123b34] text-white shadow-sm" : "text-[#536660] hover:bg-[#f2f6f3]"}`}><ArrowDownToLine className="size-4" /> Given out record</button>
+            <button type="button" onClick={() => setActiveView("taken")} aria-pressed={activeView === "taken"} className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${activeView === "taken" ? "bg-[#123b34] text-white shadow-sm" : "text-[#536660] hover:bg-[#f2f6f3]"}`}><Undo2 className="size-4" /> Taken in record</button>
             <button type="button" onClick={() => setActiveView("history")} aria-pressed={activeView === "history"} className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${activeView === "history" ? "bg-[#123b34] text-white shadow-sm" : "text-[#536660] hover:bg-[#f2f6f3]"}`}>
               <ClipboardList className="size-4" /> Movement history
             </button>
@@ -250,7 +250,7 @@ export default function PartsCollectionPage() {
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#1d6a54]">Movement history</p>
               <h2 className="mt-1 text-xl font-bold text-[#182a28]">{activeView === "given" ? "Parts given out" : activeView === "taken" ? "Parts taken in" : "All movement history"}</h2>
-              <p className="mt-1 text-sm text-[#74837e]">A date-filtered audit trail of parts collected, used, returned, and payment records. Open quantities are tracked separately above.</p>
+              <p className="mt-1 text-sm text-[#74837e]">{activeView === "given" ? "A date-filtered record of parts issued to engineers and replacement parts." : activeView === "taken" ? "A date-filtered record of normal and faulty parts returned by engineers." : "A date-filtered audit trail of parts collected, used, returned, and payment records. Open quantities are tracked separately above."}</p>
             </div>
 
           </div>
