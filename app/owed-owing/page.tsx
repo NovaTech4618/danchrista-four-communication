@@ -178,7 +178,7 @@ export default function OwedOwingPage() {
     <section className="overflow-hidden rounded-2xl border border-[#dfe6df] bg-white">
       <div className="border-b border-[#edf0ed] p-5"><div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-[#eef5f1] text-[#1d6a54]"><Wallet className="size-5" /></div><div><h2 className="font-heading text-lg font-bold text-[#182a28]">{tab === "owed" ? "Individual balances" : "People we owe"}</h2><p className="mt-1 text-xs text-[#74837e]">{tab === "owed" ? "The balance for each customer and engineer is calculated from real transactions." : "Supplier and other payable balances are calculated from their payable records and payments."}</p><p className="mt-2 text-xs font-semibold text-[#1d6a54]">Ranked by highest outstanding balance · {filtered.length} account(s)</p></div></div></div>
       <div className="space-y-3 p-3 sm:p-4 lg:hidden">
-        {filtered.map((r) => {
+        {filtered.map((r, index) => {
           const alert = r.enabled && r.threshold > 0 && r.balance >= r.threshold;
           return <article key={`${r.kind}:${r.id}`} className="rounded-xl border border-[#e7ece8] bg-white p-4">
             <div className="flex items-start justify-between gap-3">
