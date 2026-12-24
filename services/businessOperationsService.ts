@@ -5,20 +5,14 @@ export const businessOperationsService = {
   async getInvoices() { return await supabase.from("invoice_balance_view").select("*").order("issued_at", { ascending: false }); },
   async getCustomerOpenInvoices(customerId: string) { return await supabase.from("invoice_balance_view").select("*").eq("customer_id", customerId).neq("status", "void").gt("outstanding", 0).order("issued_at", { ascending: true }); },
   async recordCustomerBalancePayment(customerId: string, amount: number, paymentMethod: "cash" | "transfer" | "pos" | "other") {
-    const { data: invoices, error } = await this.getCustomerOpenInvoices(customerId);
-    if (error) return { data: null, error };
-    const total = (invoices ?? []).reduce((sum, invoice) => sum + Number(invoice.outstanding || 0), 0);
-    if (amount <= 0 || amount > total + 0.01) return { data: null, error: new Error("Payment is greater than the customer's outstanding balance.") };
-    let remaining = amount;
-    for (const invoice of invoices ?? []) {
-      if (remaining <= 0.01) break;
-      const pay = Math.min(remaining, Number(invoice.outstanding || 0));
-      if (pay <= 0) continue;
-      const result = await this.recordInvoicePayment({ invoiceId: invoice.id, amount: pay, paymentMethod, notes: "Payment recorded from Owed & Owing" });
-      if (result.error) return { data: null, error: result.error };
-      remaining -= pay;
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return { data: null, error: new Error("Payment amount must be greater than zero.") };
     }
-    return { data: true, error: null };
+    return await supabase.rpc("record_customer_balance_payment", {
+      p_customer_id: customerId,
+      p_amount: amount,
+      p_payment_method: paymentMethod,
+    });
   },
   async getInvoice(invoiceId: string) { return await supabase.from("invoice_balance_view").select("*").eq("id", invoiceId).single(); },
   async getRepairInvoice(repairId: string) { return await supabase.from("invoice_balance_view").select("*").eq("repair_id", repairId).neq("status", "void").order("issued_at", { ascending: true }).maybeSingle(); },
@@ -48,35 +42,29 @@ export const businessOperationsService = {
     return await supabase.from("supplier_payables").insert({ company_id: companyId, branch_id: input.branchId ?? null, customer_id: input.customerId ?? null, person_name: input.personName.trim(), phone: input.phone?.trim() || null, description: input.description?.trim() || null, agreed_amount: input.agreedAmount, due_date: input.dueDate || null, notes: input.notes?.trim() || null }).select("id").single();
   },
   async addSupplierPayableItem(input: { payableId: string; itemName: string; quantity: number; unitValue: number }) {
-    const { data: companyId, error: companyError } = await supabase.rpc("get_my_company_id");
-    if (companyError || !companyId) return { data: null, error: companyError ?? new Error("No company found") };
-    const lineTotal = Number(input.quantity) * Number(input.unitValue);
-    if (!Number.isFinite(lineTotal) || lineTotal <= 0) return { data: null, error: new Error("Item value must be greater than zero.") };
-    const { count, error: countError } = await supabase.from("supplier_payable_items").select("id", { count: "exact", head: true }).eq("payable_id", input.payableId).eq("company_id", companyId);
-    if (countError) return { data: null, error: countError };
-    const { data, error } = await supabase.from("supplier_payable_items").insert({ company_id: companyId, payable_id: input.payableId, item_name: input.itemName.trim(), quantity: input.quantity, unit_value: input.unitValue }).select("id").single();
-    if (error) return { data: null, error };
-    if ((count ?? 0) === 0) return { data, error: null };
-    const { data: payable, error: payableError } = await supabase.from("supplier_payables").select("agreed_amount").eq("id", input.payableId).eq("company_id", companyId).single();
-    if (payableError || !payable) return { data: null, error: payableError ?? new Error("Credit account not found") };
-    const { error: updateError } = await supabase.from("supplier_payables").update({ agreed_amount: Number(payable.agreed_amount) + lineTotal, updated_at: new Date().toISOString() }).eq("id", input.payableId).eq("company_id", companyId);
-    return { data, error: updateError };
+    if (!Number.isFinite(input.quantity) || input.quantity <= 0 || !Number.isFinite(input.unitValue) || input.unitValue < 0) {
+      return { data: null, error: new Error("Enter a valid item quantity and value.") };
+    }
+    return await supabase.rpc("add_supplier_payable_item_atomic", {
+      p_payable_id: input.payableId,
+      p_item_name: input.itemName.trim(),
+      p_quantity: input.quantity,
+      p_unit_value: input.unitValue,
+    });
   },
   async addSupplierPayableItemAndIncreaseBalance(input: { payableId: string; itemName: string; quantity: number; unitValue: number }) {
-    const { data: companyId, error: companyError } = await supabase.rpc("get_my_company_id");
-    if (companyError || !companyId) return { data: null, error: companyError ?? new Error("No company found") };
-    const lineTotal = Number(input.quantity) * Number(input.unitValue);
-    if (!Number.isFinite(lineTotal) || lineTotal <= 0) return { data: null, error: new Error("Item value must be greater than zero.") };
-    const { data: payable, error: payableError } = await supabase.from("supplier_payables").select("agreed_amount").eq("id", input.payableId).eq("company_id", companyId).single();
-    if (payableError || !payable) return { data: null, error: payableError ?? new Error("Credit account not found") };
-    const { data: item, error: itemError } = await supabase.from("supplier_payable_items").insert({ company_id: companyId, payable_id: input.payableId, item_name: input.itemName.trim(), quantity: input.quantity, unit_value: input.unitValue }).select("id").single();
-    if (itemError) return { data: null, error: itemError };
-    const { data, error } = await supabase.from("supplier_payables").update({ agreed_amount: Number(payable.agreed_amount) + lineTotal, updated_at: new Date().toISOString() }).eq("id", input.payableId).eq("company_id", companyId).select("id").single();
-    return { data: data ?? item, error };
+    return await this.addSupplierPayableItem(input);
   },
   async recordSupplierPayablePayment(input: { payableId: string; amount: number; paymentMethod: "cash" | "transfer" | "pos" | "other"; note?: string | null; paidAt?: string }) {
-    const { data: companyId, error: companyError } = await supabase.rpc("get_my_company_id");
-    if (companyError || !companyId) return { data: null, error: companyError ?? new Error("No company found") };
-    return await supabase.from("supplier_payable_payments").insert({ company_id: companyId, payable_id: input.payableId, amount: input.amount, payment_method: input.paymentMethod, note: input.note?.trim() || null, paid_at: input.paidAt ?? new Date().toISOString() }).select("id").single();
+    if (!Number.isFinite(input.amount) || input.amount <= 0) {
+      return { data: null, error: new Error("Payment amount must be greater than zero.") };
+    }
+    return await supabase.rpc("record_supplier_payable_payment_atomic", {
+      p_payable_id: input.payableId,
+      p_amount: input.amount,
+      p_payment_method: input.paymentMethod,
+      p_note: input.note?.trim() || null,
+      p_paid_at: input.paidAt ?? null,
+    });
   },
 };
