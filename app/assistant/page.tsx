@@ -11,13 +11,14 @@ import { askAssistant, getAssistantConversation } from "./actions";
 type Message = { role: "user" | "assistant"; text: string };
 const CONVERSATION_STORAGE_KEY = "amezing-limited-assistant-conversation";
 const suggestions = [
-  "Why are sales low today?",
-  "Which repairs need attention right now?",
-  "What stock should I restock first?",
-  "What changed in the shop today?",
-  "Show me anything unusual I should check.",
+  "How much did we sell today?",
+  "Which repairs are still open?",
+  "What stock needs restocking?",
+  "How many customers are in the latest records?",
+  "Show engineer ledger balances.",
+  "Summarize customer debts.",
 ];
-const welcomeMessage: Message = { role: "assistant", text: "Tell me what you are worried about in the shop. I can check the records and ask a follow-up question when I need more information." };
+const welcomeMessage: Message = { role: "assistant", text: "I can look up recorded sales, open repairs, low-stock items, recent customer records, engineer ledger activity and customer debt records. Ask me about one of those areas to get started." };
 
 export default function AssistantPage() {
   const [messages, setMessages] = useState<Message[]>([welcomeMessage]);
