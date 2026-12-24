@@ -18,7 +18,7 @@ declare
   v_paid numeric(14,2);
   v_balance numeric(14,2);
   v_remaining numeric(14,2) := round(coalesce(p_amount, 0), 2);
-  v_payment_id uuid;
+  v_allocation numeric(14,2);
   v_allocations jsonb := '[]'::jsonb;
 begin
   if v_user is null then raise exception 'Not authenticated'; end if;
@@ -58,18 +58,18 @@ begin
     v_balance := greatest(round(v_invoice.total - v_paid, 2), 0);
     if v_balance <= 0 then continue; end if;
 
+    v_allocation := least(v_remaining, v_balance);
     perform public.record_invoice_payment(
       v_invoice.id,
-      least(v_remaining, v_balance),
+      v_allocation,
       lower(trim(p_payment_method)),
       'Payment recorded from Owed & Owing',
       gen_random_uuid(),
       null
     );
-    v_payment_id := null;
-    v_remaining := v_remaining - least(v_remaining, v_balance);
+    v_remaining := v_remaining - v_allocation;
     v_allocations := v_allocations || jsonb_build_array(
-      jsonb_build_object('invoice_id', v_invoice.id, 'amount', least(v_remaining + least(v_remaining, v_balance), v_balance))
+      jsonb_build_object('invoice_id', v_invoice.id, 'amount', v_allocation)
     );
   end loop;
 
