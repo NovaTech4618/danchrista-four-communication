@@ -116,7 +116,7 @@ export async function askAssistant(question: string, conversationId?: string): P
     } else if (/(stock|inventory|restock|reorder|quantity|items)/.test(q)) {
       const items = lowStock.slice(0, 12).map(item => `${text(item, "name", "item_name", "product_name") || "Unnamed item"} (${num(item, "quantity", "stock", "current_quantity")} in stock; reorder at ${num(item, "reorder_level", "low_stock_threshold", "minimum_stock")})`);
       resultText = `I found ${lowStock.length} item(s) at or below their configured reorder threshold among ${inventoryRows.length} inventory records loaded. ${items.length ? items.join("; ") : "No low-stock items were identified using the configured thresholds."} Verify physical stock before placing an order.`;
-    } else if (/(customer|customers|client)/.test(q)) {
+    } else if (/(customer|customers|client)/.test(q) && !/(debt|debts|owe|owing|credit|outstanding)/.test(q)) {
       resultText = `The latest records loaded contain ${customerRows.length} customer profile(s). This is the number in the current query window, not necessarily the lifetime total. For a specific customer, search by their name or phone number in Customers.`;
     } else if (/(engineer|technician|staff|worker|payable|commission)/.test(q)) {
       const balances = engineerSignals.slice(0, 10).map(item => `${item.name}: ${money.format(item.balance)} net balance from the loaded engineer ledger entries`);
