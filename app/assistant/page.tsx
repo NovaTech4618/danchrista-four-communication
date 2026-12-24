@@ -87,6 +87,14 @@ export default function AssistantPage() {
     window.localStorage.removeItem(BRIEFING_DATE_KEY);
     setConversationId(undefined);
     setMessages([welcomeMessage]);
+    setBusy(true);
+    void askAssistant("Prepare today's shop briefing", undefined, true).then((result) => {
+      if (result.conversationId) setConversationId(result.conversationId);
+      setMessages((current) => [...current, { role: "assistant", text: result.text }]);
+      if (result.ok) window.localStorage.setItem(BRIEFING_DATE_KEY, new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date()));
+    }).catch(() => {
+      setMessages((current) => [...current, { role: "assistant", text: "I couldn't prepare the shop briefing just now. Please try again." }]);
+    }).finally(() => setBusy(false));
   }
 
   if (!ready) return <AppLayout><div className="mx-auto max-w-4xl"><Card className="border-slate-200"><CardContent className="flex min-h-72 items-center justify-center p-10"><div className="flex items-center gap-3 text-sm text-slate-500"><Sparkles className="size-4 animate-pulse text-teal-600" />Opening assistant…</div></CardContent></Card></div></AppLayout>;
