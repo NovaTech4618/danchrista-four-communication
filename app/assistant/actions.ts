@@ -100,8 +100,7 @@ export async function askAssistant(question: string, conversationId?: string, in
   }
 
   // Free-only shop assistant: all answers are grounded in the shop database; no external AI API is called.
-  {
-    const q = cleanQuestion.toLowerCase();
+  const q = cleanQuestion.toLowerCase();
     const money = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
     let resultText: string;
     if (/(briefing|prepare today|good morning|start the day|daily summary|shop status)/.test(q)) {
@@ -135,6 +134,4 @@ export async function askAssistant(question: string, conversationId?: string, in
     if (assistantMessageError) console.error("Amezing Assistant local save error", assistantMessageError);
     await supabase.from("assistant_conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation).eq("company_id", companyId);
     return { ok: true, text: resultText, conversationId: conversation };
-  }
-
 }
