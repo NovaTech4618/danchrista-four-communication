@@ -134,7 +134,8 @@ export async function askAssistant(question: string, conversationId?: string): P
 
   const context = boundedText(JSON.stringify({ currentDate, profile, intelligence, records: { repairs: repairRows, inventory: inventoryRows, customers: customerRows, services: rows(services), engineers: engineerRows, sales: salesRows, customerDebtLedger: debtRows, engineerTransactions: engineerTransactionRows } }), MAX_CONTEXT_CHARS);
   const apiKey = process.env.OPENAI_API_KEY!;
-  const model = process.env.OPENAI_MODEL || "gpt-5.6-luna";
+  const model = process.env.OPENAI_MODEL;
+  if (!model) return { ok: false, text: "Paid AI mode is enabled, but OPENAI_MODEL is not configured. Disable AMEZING_AI_MODE or set a supported model on the server.", conversationId: conversation };
 
   const history = await supabase.from("assistant_messages").select("role,content").eq("conversation_id", conversation).order("created_at", { ascending: true }).limit(30);
   const historyText = boundedText((history.data ?? []).map(m => `${String(m.role).toUpperCase()}: ${String(m.content)}`).join("\n"), 50_000);
