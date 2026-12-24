@@ -26,11 +26,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       if (!session?.user) { router.replace("/login"); return; }
       setCheckingAuth(false);
       const requiredPermission = permissionForPath(pathname);
-      if (!requiredPermission) { setCheckingAccess(false); return; }
       const roleResult = await staffService.getMyRole();
       if (!mounted) return;
       if (roleResult.error || !roleResult.data) { await supabase.auth.signOut(); router.replace("/login"); return; }
-      if (!hasPermission(roleResult.data, requiredPermission)) { router.replace(DEFAULT_ROLE_PATH[roleResult.data]); return; }
+      if (requiredPermission && !hasPermission(roleResult.data, requiredPermission)) { router.replace(DEFAULT_ROLE_PATH[roleResult.data]); return; }
 
       // A new business date must begin with an explicit shop opening.
       // Do not interrupt staff who lack the daily-closing permission.
