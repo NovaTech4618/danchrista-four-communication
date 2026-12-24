@@ -33,7 +33,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       // A new business date must begin with an explicit shop opening.
       // Do not interrupt staff who lack the daily-closing permission.
-      if (pathname === "/workspace" && hasPermission(roleResult.data, "daily_closing")) {
+      if (pathname !== "/reports/daily-closing" && hasPermission(roleResult.data, "daily_closing")) {
         const timezone = await getCompanyTimezone();
         const dateParts = new Intl.DateTimeFormat("en-CA", {
           timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit",
