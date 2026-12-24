@@ -45,6 +45,13 @@ export async function askAssistant(question: string, conversationId?: string): P
   const { data: profile } = await supabase.from("profiles").select("full_name,role,company_id").eq("id", user.id).maybeSingle();
   if (!profile?.company_id) return { ok: false, text: "Your Amezing account is not fully configured yet. Please contact the owner." };
   const companyId = profile.company_id;
+  const paidApiEnabled = process.env.AMEZING_AI_MODE === "api";
+  if (paidApiEnabled && !process.env.OPENAI_API_KEY) {
+    return { ok: false, text: "Paid AI mode is enabled, but OPENAI_API_KEY is not configured. Disable AMEZING_AI_MODE to use the free local assistant." };
+  }
+  if (paidApiEnabled && !process.env.OPENAI_MODEL) {
+    return { ok: false, text: "Paid AI mode is enabled, but OPENAI_MODEL is not configured. Set a supported model or disable AMEZING_AI_MODE." };
+  }
 
   const queryResults = await Promise.all([
     supabase.from("repairs").select("*").eq("company_id", companyId).order("created_at", { ascending: false }).limit(100),
@@ -114,7 +121,7 @@ export async function askAssistant(question: string, conversationId?: string): P
 
   // The default assistant mode is local and free: no paid AI API is called unless
   // the owner explicitly opts in with AMEZING_AI_MODE=api.
-  if (process.env.AMEZING_AI_MODE !== "api" || !process.env.OPENAI_API_KEY) {
+  if (!paidApiEnabled) {
     const q = cleanQuestion.toLowerCase();
     const money = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
     let resultText: string;
@@ -149,8 +156,7 @@ export async function askAssistant(question: string, conversationId?: string): P
 
   const context = boundedText(JSON.stringify({ currentDate, profile, intelligence, records: { repairs: repairRows, inventory: inventoryRows, customers: customerRows, services: rows(services), engineers: engineerRows, sales: salesRows, customerDebtLedger: debtRows, engineerTransactions: engineerTransactionRows } }), MAX_CONTEXT_CHARS);
   const apiKey = process.env.OPENAI_API_KEY!;
-  const model = process.env.OPENAI_MODEL;
-  if (!model) return { ok: false, text: "Paid AI mode is enabled, but OPENAI_MODEL is not configured. Disable AMEZING_AI_MODE or set a supported model on the server.", conversationId: conversation };
+  const model = process.env.OPENAI_MODEL!;
 
   const history = await supabase.from("assistant_messages").select("role,content").eq("conversation_id", conversation).order("created_at", { ascending: true }).limit(30);
   const historyText = boundedText((history.data ?? []).map(m => `${String(m.role).toUpperCase()}: ${String(m.content)}`).join("\n"), 50_000);
