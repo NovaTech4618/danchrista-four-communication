@@ -1,8 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
-export const contentType = "image/png";
-export const size = { width: 180, height: 180 };
+const size = { width: 180, height: 180 };
 
 export async function GET() {
   return new ImageResponse(
