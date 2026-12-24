@@ -101,6 +101,8 @@ insert into public.financial_transactions(company_id,direction,category,amount,p
 select is((select engineer_revenue from public.calculate_daily_closing_position((select company_id from dc_ctx),'2026-09-20',100000)),45000::numeric,'K engineer revenue');
 select is((select engineer_closing from public.calculate_daily_closing_position((select company_id from dc_ctx),'2026-09-20',100000)),45000::numeric,'K engineer receivable excludes payment_out');
 select is((select engineer_direct_cost from public.calculate_daily_closing_position((select company_id from dc_ctx),'2026-09-20',100000)),7000::numeric,'K payment_out direct cost');
+select is(public.get_engineer_balance((select engineer_id from dc_ctx)),45000::numeric,'K single-engineer balance excludes payment_out consistently');
+select is((select balance from public.get_engineer_balances() where engineer_id=(select engineer_id from dc_ctx)),45000::numeric,'K engineer list balance matches single-engineer balance');
 rollback to k;
 
 -- M canonical payment buckets.
