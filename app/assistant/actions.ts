@@ -45,8 +45,15 @@ export async function askAssistant(question: string, conversationId?: string): P
   const { data: profile } = await supabase.from("profiles").select("full_name,role,company_id").eq("id", user.id).maybeSingle();
   if (!profile?.company_id) return { ok: false, text: "Your Amezing account is not fully configured yet. Please contact the owner." };
   const companyId = profile.company_id;
+  const paidApiEnabled = process.env.AMEZING_AI_MODE === "api";
+  if (paidApiEnabled && !process.env.OPENAI_API_KEY) {
+    return { ok: false, text: "Paid AI mode is enabled, but OPENAI_API_KEY is not configured. Disable AMEZING_AI_MODE to use the free local assistant." };
+  }
+  if (paidApiEnabled && !process.env.OPENAI_MODEL) {
+    return { ok: false, text: "Paid AI mode is enabled, but OPENAI_MODEL is not configured. Set a supported model or disable AMEZING_AI_MODE." };
+  }
 
-  const [{ data: repairs }, { data: inventory }, { data: customers }, { data: services }, { data: engineers }, { data: sales }, { data: debts }, { data: engineerTransactions }, { data: dashboard }] = await Promise.all([
+  const queryResults = await Promise.all([
     supabase.from("repairs").select("*").eq("company_id", companyId).order("created_at", { ascending: false }).limit(100),
     supabase.from("inventory").select("*").eq("company_id", companyId).order("quantity", { ascending: true }).limit(150),
     supabase.from("customers").select("*").eq("company_id", companyId).order("created_at", { ascending: false }).limit(120),
@@ -57,6 +64,21 @@ export async function askAssistant(question: string, conversationId?: string): P
     supabase.from("engineer_transactions").select("id,engineer_id,transaction_type,description,debit,credit,payment_method,transaction_date,notes,created_at").eq("company_id", companyId).order("transaction_date", { ascending: false }).limit(500),
     supabase.rpc("get_dashboard_summary"),
   ]);
+  const queryError = queryResults.find((result) => result.error)?.error;
+  if (queryError) {
+    console.error("Amezing Assistant data query error", queryError);
+    return { ok: false, text: "I couldn't read all the shop records needed for that answer. Please check your connection and access, then try again." };
+  }
+  const [repairsResult, inventoryResult, customersResult, servicesResult, engineersResult, salesResult, debtsResult, engineerTransactionsResult, dashboardResult] = queryResults;
+  const repairs = repairsResult.data;
+  const inventory = inventoryResult.data;
+  const customers = customersResult.data;
+  const services = servicesResult.data;
+  const engineers = engineersResult.data;
+  const sales = salesResult.data;
+  const debts = debtsResult.data;
+  const engineerTransactions = engineerTransactionsResult.data;
+  const dashboard = dashboardResult.data;
 
   const currentDate = todayInLagos();
   const salesRows = rows(sales), repairRows = rows(repairs), inventoryRows = rows(inventory), customerRows = rows(customers), engineerRows = rows(engineers), debtRows = rows(debts), engineerTransactionRows = rows(engineerTransactions);
@@ -97,10 +119,44 @@ export async function askAssistant(question: string, conversationId?: string): P
   const { error: userMessageError } = await supabase.from("assistant_messages").insert({ conversation_id: conversation, company_id: companyId, user_id: user.id, role: "user", content: cleanQuestion });
   if (userMessageError) return { ok: false, text: "I couldn't save your message. Please try again.", conversationId: conversation };
 
+  // The default assistant mode is local and free: no paid AI API is called unless
+  // the owner explicitly opts in with AMEZING_AI_MODE=api.
+  if (!paidApiEnabled) {
+    const q = cleanQuestion.toLowerCase();
+    const money = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
+    let resultText: string;
+    if (/(sales?|revenue|turnover|sold|income)/.test(q)) {
+      resultText = `Sales records for ${currentDate}: ${todaySales.length} sale(s), totalling ${money.format(salesTotal(todaySales))}. The last seven days show ${recentSales.length} sale(s), totalling ${money.format(salesTotal(recentSales))}; the simple daily average is ${money.format(salesTotal(recentSales) / 7)}. These figures describe the records returned by the system, not a confirmed explanation for sales performance.`;
+    } else if (/(repair|repairs|job|jobs|technician|ticket)/.test(q)) {
+      const statusCounts = openRepairs.reduce<Record<string, number>>((acc, item) => {
+        const status = text(item, "status") || "Unspecified";
+        acc[status] = (acc[status] ?? 0) + 1;
+        return acc;
+      }, {});
+      const breakdown = Object.entries(statusCounts).map(([status, count]) => `${status}: ${count}`).join(", ");
+      resultText = `The records currently show ${openRepairs.length} open repair(s), with ${todayRepairs.length} created today. Open repair status breakdown: ${breakdown || "no open repairs in the records loaded"}. Check each job's age, assigned technician and parts availability before promising a collection date.`;
+    } else if (/(stock|inventory|restock|reorder|quantity|items)/.test(q)) {
+      const items = lowStock.slice(0, 12).map(item => `${text(item, "name", "item_name", "product_name") || "Unnamed item"} (${num(item, "quantity", "stock", "current_quantity")} in stock; reorder at ${num(item, "reorder_level", "low_stock_threshold", "minimum_stock")})`);
+      resultText = `I found ${lowStock.length} item(s) at or below their configured reorder threshold among ${inventoryRows.length} inventory records loaded. ${items.length ? items.join("; ") : "No low-stock items were identified using the configured thresholds."} Verify physical stock before placing an order.`;
+    } else if (/(customer|customers|client)/.test(q) && !/(debt|debts|owe|owing|credit|outstanding)/.test(q)) {
+      resultText = `The latest records loaded contain ${customerRows.length} customer profile(s). This is the number in the current query window, not necessarily the lifetime total. For a specific customer, search by their name or phone number in Customers.`;
+    } else if (/(engineer|technician|staff|worker|payable|commission)/.test(q)) {
+      const balances = engineerSignals.slice(0, 10).map(item => `${item.name}: ${money.format(item.balance)} net balance from the loaded engineer ledger entries`);
+      resultText = `I found ${engineerSignals.length} engineer(s) with a balance or recorded transactions in the latest ledger entries. ${balances.join("; ") || "No engineer ledger activity was found in the records loaded."} These are engineer ledger figures and must not be combined with customer debts.`;
+    } else if (/(debt|debts|owe|owing|credit|outstanding)/.test(q)) {
+      resultText = `The customer debt ledger query returned ${debtRows.length} row(s). The simple sum of positive balance-like fields in those rows is ${money.format(customerDebtTotal)}. Please open Owed & Owing for the authoritative customer-by-customer outstanding balances; this quick summary should not be treated as a reconciled ledger total.`;
+    } else {
+      resultText = `I can check the shop's recorded sales, open repairs, low-stock items, customer records, engineer ledger activity and customer debt ledger. Try asking: "How much did we sell today?", "Which repairs are still open?", or "What stock needs attention?". This free mode uses the database records directly and does not call a paid AI service.`;
+    }
+    const { error: assistantMessageError } = await supabase.from("assistant_messages").insert({ conversation_id: conversation, company_id: companyId, user_id: user.id, role: "assistant", content: resultText });
+    if (assistantMessageError) console.error("Amezing Assistant local save error", assistantMessageError);
+    await supabase.from("assistant_conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation).eq("company_id", companyId);
+    return { ok: true, text: resultText, conversationId: conversation };
+  }
+
   const context = boundedText(JSON.stringify({ currentDate, profile, intelligence, records: { repairs: repairRows, inventory: inventoryRows, customers: customerRows, services: rows(services), engineers: engineerRows, sales: salesRows, customerDebtLedger: debtRows, engineerTransactions: engineerTransactionRows } }), MAX_CONTEXT_CHARS);
-  const apiKey = process.env.OPENAI_API_KEY;
-  const model = process.env.OPENAI_MODEL || "gpt-5.6-luna";
-  if (!apiKey) return { ok: false, text: "The Amezing Assistant is not connected to its AI service yet. Add OPENAI_API_KEY to the server environment.", conversationId: conversation };
+  const apiKey = process.env.OPENAI_API_KEY!;
+  const model = process.env.OPENAI_MODEL!;
 
   const history = await supabase.from("assistant_messages").select("role,content").eq("conversation_id", conversation).order("created_at", { ascending: true }).limit(30);
   const historyText = boundedText((history.data ?? []).map(m => `${String(m.role).toUpperCase()}: ${String(m.content)}`).join("\n"), 50_000);
