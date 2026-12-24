@@ -35,8 +35,8 @@ export async function getAssistantConversation(conversationId?: string): Promise
   return { ok: true, messages: (data ?? []).filter((m): m is AssistantConversationMessage => (m.role === "user" || m.role === "assistant") && typeof m.content === "string") };
 }
 
-export async function askAssistant(question: string, conversationId?: string): Promise<AssistantResult> {
-  const cleanQuestion = question.trim();
+export async function askAssistant(question: string, conversationId?: string, initiatedByAssistant = false): Promise<AssistantResult> {
+  const cleanQuestion = initiatedByAssistant ? "Prepare today's shop briefing" : question.trim();
   if (!cleanQuestion) return { ok: false, text: "Please ask a question." };
   if (cleanQuestion.length > MAX_QUESTION_LENGTH) return { ok: false, text: `Please keep your question under ${MAX_QUESTION_LENGTH.toLocaleString()} characters.` };
 
@@ -45,7 +45,7 @@ export async function askAssistant(question: string, conversationId?: string): P
   const { data: profile } = await supabase.from("profiles").select("full_name,role,company_id").eq("id", user.id).maybeSingle();
   if (!profile?.company_id) return { ok: false, text: "Your Amezing account is not fully configured yet. Please contact the owner." };
   const companyId = profile.company_id;
-  const paidApiEnabled = process.env.AMEZING_AI_MODE === "api";
+  const paidApiEnabled = false; // Amezing assistant is intentionally free-only; no paid provider calls.
   if (paidApiEnabled && !process.env.OPENAI_API_KEY) {
     return { ok: false, text: "Paid AI mode is enabled, but OPENAI_API_KEY is not configured. Disable AMEZING_AI_MODE to use the free local assistant." };
   }
@@ -116,8 +116,10 @@ export async function askAssistant(question: string, conversationId?: string): P
     if (error || !created) return { ok: false, text: "I couldn't start this conversation. Please try again." };
     conversation = created.id;
   }
-  const { error: userMessageError } = await supabase.from("assistant_messages").insert({ conversation_id: conversation, company_id: companyId, user_id: user.id, role: "user", content: cleanQuestion });
-  if (userMessageError) return { ok: false, text: "I couldn't save your message. Please try again.", conversationId: conversation };
+  if (!initiatedByAssistant) {
+    const { error: userMessageError } = await supabase.from("assistant_messages").insert({ conversation_id: conversation, company_id: companyId, user_id: user.id, role: "user", content: cleanQuestion });
+    if (userMessageError) return { ok: false, text: "I couldn't save your message. Please try again.", conversationId: conversation };
+  }
 
   // The default assistant mode is local and free: no paid AI API is called unless
   // the owner explicitly opts in with AMEZING_AI_MODE=api.
@@ -125,7 +127,11 @@ export async function askAssistant(question: string, conversationId?: string): P
     const q = cleanQuestion.toLowerCase();
     const money = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
     let resultText: string;
-    if (/(sales?|revenue|turnover|sold|income)/.test(q)) {
+    if (/(briefing|prepare today|good morning|start the day|daily summary|shop status)/.test(q)) {
+      const topDebtors = debtRows.map((r) => ({ name: text(r, "customer_name", "name", "full_name") || "Customer account", balance: Math.max(0, num(r, "balance", "outstanding", "amount_due")) })).filter((r) => r.balance > 0).sort((a, b) => b.balance - a.balance).slice(0, 3);
+      const debtorStatus = topDebtors.length ? `Largest positive customer balances in the loaded records: ${topDebtors.map((d) => `${d.name} (${money.format(d.balance)})`).join(", ")}.` : "No positive customer balance was identified in the loaded debt records.";
+      resultText = `Good day. Here is your Amezing shop briefing for ${currentDate}.\\n\\nSales: ${todaySales.length} sale(s), ${money.format(salesTotal(todaySales))} recorded today.\\nRepairs: ${openRepairs.length} job(s) still open.\\nStock: ${lowStock.length} item(s) at or below their configured reorder level.${lowStock.length ? ` First checks: ${lowStock.slice(0, 5).map((r) => text(r, "name", "item_name", "product_name") || "Unnamed item").join(", ")}.` : ""}\\nCustomer accounts: ${debtorStatus}\\n\\nSuggested order: confirm the shop opening and cash float, review urgent repairs, physically verify low stock, then follow up the largest outstanding customer accounts. I have only read the records; I have not changed anything.`;
+    } else if (/(sales?|revenue|turnover|sold|income)/.test(q)) {
       resultText = `Sales records for ${currentDate}: ${todaySales.length} sale(s), totalling ${money.format(salesTotal(todaySales))}. The last seven days show ${recentSales.length} sale(s), totalling ${money.format(salesTotal(recentSales))}; the simple daily average is ${money.format(salesTotal(recentSales) / 7)}. These figures describe the records returned by the system, not a confirmed explanation for sales performance.`;
     } else if (/(repair|repairs|job|jobs|technician|ticket)/.test(q)) {
       const statusCounts = openRepairs.reduce<Record<string, number>>((acc, item) => {
