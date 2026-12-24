@@ -290,7 +290,7 @@ export default function PartsCollectionPage() {
               <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#1d6a54]">Update movement</p><h2 className="mt-1 text-xl font-bold text-[#182a28]">{action.type === "used" ? "Mark part as used" : "Record part return"}</h2><p className="mt-1 text-sm text-[#74837e]">{action.movement.engineer_name} · {action.movement.item?.item_name || "Part"} · collected qty {action.movement.quantity}</p></div>
               <button type="button" onClick={() => setAction(null)} className="self-start rounded-lg px-3 py-2 text-sm font-bold text-[#74837e] hover:bg-white">Cancel</button>
             </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-[160px_1fr_auto]">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {action.type === "returned" && <label className="text-xs font-semibold text-[#53635d]">Condition<select value={returnCondition} onChange={(e) => setReturnCondition(e.target.value as "normal" | "faulty")} className="mt-1 h-11 w-full rounded-xl border border-[#dfe6df] bg-white px-3 text-sm"><option value="normal">Normal — return to stock</option><option value="faulty">Faulty — keep out of usable stock</option></select></label>}
               <input type="number" min="1" max={action.movement.quantity} value={actionQty} onChange={(e) => setActionQty(e.target.value)} className="h-11 rounded-xl border border-[#dfe6df] px-3 text-sm font-semibold" />
               <input value={actionNotes} onChange={(e) => setActionNotes(e.target.value)} placeholder="Optional note" className="h-11 rounded-xl border border-[#dfe6df] px-3 text-sm" />
