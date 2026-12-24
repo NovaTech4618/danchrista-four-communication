@@ -65,7 +65,7 @@ export default function PartsCollectionPage() {
   const [actionNotes, setActionNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const [activeView, setActiveView] = useState<"issue" | "outstanding" | "history">("issue");
+  const [activeView, setActiveView] = useState<"issue" | "outstanding" | "history" | "given" | "taken">("issue");
 
   async function load() {
     setLoading(true);
@@ -109,6 +109,7 @@ export default function PartsCollectionPage() {
   const replacements = movements.filter((m) => m.movement === "replacement");
   const returned = movements.filter((m) => m.movement === "returned");
   const used = movements.filter((m) => m.movement === "used");
+  const historyRows = activeView === "given" ? filtered.filter((m) => m.movement === "collected" || m.movement === "replacement") : activeView === "taken" ? filtered.filter((m) => m.movement === "returned") : filtered;
   const stillOut = outstanding.reduce((sum, row) => sum + row.quantity, 0);
   const hasAnyAvailablePart = items.some((item) => (item.item_type === "part" || item.category === "Phone Parts") && Number(item.quantity) > 0);
 
@@ -168,13 +169,15 @@ export default function PartsCollectionPage() {
         </section>
 
         <section aria-label="Parts workflow" className="rounded-2xl border border-[#dfe6df] bg-white p-2 shadow-sm">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <button type="button" onClick={() => setActiveView("issue")} aria-pressed={activeView === "issue"} className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${activeView === "issue" ? "bg-[#123b34] text-white shadow-sm" : "text-[#536660] hover:bg-[#f2f6f3]"}`}>
               <ArrowDownToLine className="size-4" /> Give out parts
             </button>
             <button type="button" onClick={() => setActiveView("outstanding")} aria-pressed={activeView === "outstanding"} className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${activeView === "outstanding" ? "bg-[#123b34] text-white shadow-sm" : "text-[#536660] hover:bg-[#f2f6f3]"}`}>
               <RotateCcw className="size-4" /> Outstanding ({stillOut})
             </button>
+            <button type="button" onClick={() => setActiveView("given")} aria-pressed={activeView === "given"} className="flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-[#536660] hover:bg-[#f2f6f3]"><ArrowDownToLine className="size-4" /> Given out record</button>
+            <button type="button" onClick={() => setActiveView("taken")} aria-pressed={activeView === "taken"} className="flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-[#536660] hover:bg-[#f2f6f3]"><Undo2 className="size-4" /> Taken in record</button>
             <button type="button" onClick={() => setActiveView("history")} aria-pressed={activeView === "history"} className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${activeView === "history" ? "bg-[#123b34] text-white shadow-sm" : "text-[#536660] hover:bg-[#f2f6f3]"}`}>
               <ClipboardList className="size-4" /> Movement history
             </button>
@@ -242,11 +245,11 @@ export default function PartsCollectionPage() {
           </div>
         </section>}
 
-        {activeView === "history" && <section className="rounded-3xl border border-[#dfe6df] bg-white p-4 shadow-[0_10px_28px_rgba(18,59,52,0.05)]">
+        {(activeView === "history" || activeView === "given" || activeView === "taken") && <section className="rounded-3xl border border-[#dfe6df] bg-white p-4 shadow-[0_10px_28px_rgba(18,59,52,0.05)]">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#1d6a54]">Movement history</p>
-              <h2 className="mt-1 text-xl font-bold text-[#182a28]">Today's movement record</h2>
+              <h2 className="mt-1 text-xl font-bold text-[#182a28]">{activeView === "given" ? "Parts given out" : activeView === "taken" ? "Parts taken in" : "All movement history"}</h2>
               <p className="mt-1 text-sm text-[#74837e]">A date-filtered audit trail of parts collected, used, returned, and payment records. Open quantities are tracked separately above.</p>
             </div>
 
@@ -262,8 +265,8 @@ export default function PartsCollectionPage() {
                 </thead>
                 <tbody>
                   {loading ? <tr><td colSpan={6} className="px-4 py-10 text-center text-[#87958f]">Loading daily record...</td></tr> :
-                  filtered.length === 0 ? <tr><td colSpan={6} className="px-4 py-10 text-center text-[#87958f]">No part movement recorded for this date.</td></tr> :
-                  filtered.map((m) => (
+                  historyRows.length === 0 ? <tr><td colSpan={6} className="px-4 py-10 text-center text-[#87958f]">No part movement recorded for this date.</td></tr> :
+                  historyRows.map((m) => (
                     <tr key={m.movement + m.id} className="border-t border-[#edf1ee]">
                       <td className="whitespace-nowrap px-4 py-3 text-[#74837e]">{new Date(m.created_at).toLocaleTimeString("en-NG", { timeZone: "Africa/Lagos", hour: "2-digit", minute: "2-digit" })}</td>
                       <td className="px-4 py-3 font-semibold text-[#182a28]">{m.engineer_name}</td>
