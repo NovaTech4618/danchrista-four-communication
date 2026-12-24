@@ -46,6 +46,7 @@ begin
     where i.company_id = v_company
       and i.customer_id = p_customer_id
       and i.status <> 'void'
+      and (i.branch_id is null or public.user_has_branch_access(i.branch_id))
     order by i.issued_at asc, i.created_at asc, i.id asc
     for update
   loop
