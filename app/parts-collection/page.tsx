@@ -63,6 +63,7 @@ export default function PartsCollectionPage() {
   const [action, setAction] = useState<{ movement: Movement | OutstandingPart; type: "used" | "returned" } | null>(null);
   const [actionQty, setActionQty] = useState("1");
   const [actionNotes, setActionNotes] = useState("");
+  const [returnCondition, setReturnCondition] = useState<"normal" | "faulty">("normal");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [activeView, setActiveView] = useState<"issue" | "outstanding" | "history" | "given" | "taken">("issue");
@@ -124,7 +125,7 @@ export default function PartsCollectionPage() {
     setMessage("");
     const result = action.type === "used"
       ? await engineerService.recordPartUsed(action.movement.engineer_id, action.movement.inventory_id, quantity, actionNotes || null)
-      : await engineerService.recordPartsIn(action.movement.engineer_id, action.movement.inventory_id, quantity, "normal", actionNotes || null);
+      : await engineerService.recordPartsIn(action.movement.engineer_id, action.movement.inventory_id, quantity, returnCondition, actionNotes || null);
     if (result.error) {
       setMessage(result.error.message || "Could not save this movement.");
     } else {
@@ -132,6 +133,7 @@ export default function PartsCollectionPage() {
       setAction(null);
       setActionNotes("");
       setActionQty("1");
+      setReturnCondition("normal");
       await load();
     }
     setSaving(false);
@@ -272,7 +274,7 @@ export default function PartsCollectionPage() {
                       <td className="px-4 py-3 font-semibold text-[#182a28]">{m.engineer_name}</td>
                       <td className="px-4 py-3"><p className="font-semibold text-[#182a28]">{m.item?.item_name || "Unknown part"}</p><p className="text-xs text-[#87958f]">{[m.item?.brand, m.item?.compatible_models, m.item?.subcategory].filter(Boolean).join(" · ")}</p></td>
                       <td className="px-4 py-3 font-bold">{m.quantity}</td>
-                      <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${m.movement === "collected" ? "bg-amber-50 text-amber-700" : m.movement === "used" ? "bg-emerald-50 text-emerald-700" : m.movement === "returned" ? "bg-slate-100 text-slate-700" : m.movement === "replacement" ? "bg-violet-50 text-violet-700" : "bg-blue-50 text-blue-700"}`}>{movementLabel(m.movement)}</span></td>
+                      <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${m.movement === "collected" ? "bg-amber-50 text-amber-700" : m.movement === "used" ? "bg-emerald-50 text-emerald-700" : m.movement === "returned" ? "bg-slate-100 text-slate-700" : m.movement === "replacement" ? "bg-violet-50 text-violet-700" : "bg-blue-50 text-blue-700"}`}>{m.movement === "returned" ? `Returned · ${m.return_condition === "faulty" ? "Faulty" : "Normal"}` : movementLabel(m.movement)}</span></td>
                       <td className="px-4 py-3 text-right text-xs text-[#87958f]">{m.movement === "paid" ? "Payment only" : "See open items"}</td>
                     </tr>
                   ))}
@@ -289,6 +291,7 @@ export default function PartsCollectionPage() {
               <button type="button" onClick={() => setAction(null)} className="self-start rounded-lg px-3 py-2 text-sm font-bold text-[#74837e] hover:bg-white">Cancel</button>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-[160px_1fr_auto]">
+              {action.type === "returned" && <label className="text-xs font-semibold text-[#53635d]">Condition<select value={returnCondition} onChange={(e) => setReturnCondition(e.target.value as "normal" | "faulty")} className="mt-1 h-11 w-full rounded-xl border border-[#dfe6df] bg-white px-3 text-sm"><option value="normal">Normal — return to stock</option><option value="faulty">Faulty — keep out of usable stock</option></select></label>}
               <input type="number" min="1" max={action.movement.quantity} value={actionQty} onChange={(e) => setActionQty(e.target.value)} className="h-11 rounded-xl border border-[#dfe6df] px-3 text-sm font-semibold" />
               <input value={actionNotes} onChange={(e) => setActionNotes(e.target.value)} placeholder="Optional note" className="h-11 rounded-xl border border-[#dfe6df] px-3 text-sm" />
               <button type="button" disabled={saving} onClick={() => void saveAction()} className="h-11 rounded-xl bg-[#1d6a54] px-5 text-sm font-bold text-white disabled:opacity-50">{saving ? "Saving..." : action.type === "used" ? "Confirm used" : "Confirm returned"}</button>
