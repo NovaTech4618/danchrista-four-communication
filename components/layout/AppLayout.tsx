@@ -6,6 +6,7 @@ import Header from "./Header";
 import { getCurrentSession, supabase } from "@/lib/supabase";
 import { DEFAULT_ROLE_PATH, hasPermission, permissionForPath } from "@/lib/permissions";
 import { staffService } from "@/services/staffService";
+import { getCompanyTimezone } from "@/lib/businessTime";
 import { AmezingLogo } from "@/components/brand/AmezingLogo";
 import MobileNav from "@/components/layout/MobileNav";
 
@@ -30,6 +31,26 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       if (!mounted) return;
       if (roleResult.error || !roleResult.data) { await supabase.auth.signOut(); router.replace("/login"); return; }
       if (!hasPermission(roleResult.data, requiredPermission)) { router.replace(DEFAULT_ROLE_PATH[roleResult.data]); return; }
+
+      // A new business date must begin with an explicit shop opening.
+      // Do not interrupt staff who lack the daily-closing permission.
+      if (pathname === "/workspace" && hasPermission(roleResult.data, "daily_closing")) {
+        const timezone = await getCompanyTimezone();
+        const dateParts = new Intl.DateTimeFormat("en-CA", {
+          timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit",
+        }).formatToParts(new Date());
+        const businessDate = `${dateParts.find((part) => part.type === "year")?.value ?? "1970"}-${dateParts.find((part) => part.type === "month")?.value ?? "01"}-${dateParts.find((part) => part.type === "day")?.value ?? "01"}`;
+        const { data: todayClosing, error: closingError } = await supabase
+          .from("daily_closings")
+          .select("id,status")
+          .eq("business_date", businessDate)
+          .maybeSingle();
+        if (!mounted) return;
+        if (!closingError && !todayClosing) {
+          router.replace("/reports/daily-closing");
+          return;
+        }
+      }
       setCheckingAccess(false);
     };
 
