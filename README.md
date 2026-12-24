@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Amezing Limited
 
-## Getting Started
+Amezing Limited is a private shop operations platform for phone sales, repairs, inventory, parts movements, engineer accounts, customer balances, supplier payables, daily cash control and reporting.
 
-First, run the development server:
+The public website introduces Amezing Limited and its customer services. The operational workspace is private: only the owner and invited staff can sign in, and each role is limited to its assigned permissions.
+
+## Main capabilities
+
+- **Daily shop control:** opening float, recorded income and expenses, cash and payment-method reconciliation, daily close and prior-day recovery.
+- **Sales and receipts:** sales entry, invoices, receipts, returns and refunds.
+- **Repairs and devices:** repair intake, device history, job status, parts, handover and customer records.
+- **Inventory:** phone parts, accessories, purchases, suppliers, stock movements, opening stock and physical verification.
+- **People and balances:** customer debtors, supplier creditors, engineer ledgers, payments and transaction histories.
+- **Parts accountability:** parts issued to engineers, returns, outstanding items and dated movement records.
+- **Operations support:** alerts, activity history, reports, WhatsApp workflows and a free database-grounded shop assistant.
+
+## Technology
+
+- Next.js App Router, React and TypeScript
+- Tailwind CSS
+- Supabase Auth and PostgreSQL
+- Vercel deployment and Progressive Web App support
+
+## Local development
+
+Requirements: Node.js 20 or later and access to the configured Supabase project.
 
 ```bash
+npm ci
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Fill in the required Supabase and any enabled WhatsApp environment variables in `.env.local`. Never commit real credentials or put server secrets in variables prefixed with `NEXT_PUBLIC_`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Quality checks
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run lint
+npm run typecheck
+npm run build
+```
 
-## Learn More
+## Free shop assistant
 
-To learn more about Next.js, take a look at the following resources:
+The Amezing shop assistant uses authenticated, company-scoped database records and deterministic local logic. It can prepare a daily briefing and answer supported operational questions without calling a paid AI API. It must not claim to perform actions or invent figures it cannot verify.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Release and data safety
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Preview deployments and production deployments are separate.
+- Database migrations must be reviewed and tested before being applied to production.
+- Daily closing requires staff to verify actual cash and payment methods; an unfinished day must not be silently marked closed.
+- Customer debts, supplier payables and engineer balances remain in their own ledgers and carry forward across business days.
+- Never commit service-role keys, access tokens, customer data or signing credentials.
 
-## Deploy on Vercel
+## Project status
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The application is actively maintained. A successful build or preview is not, by itself, proof that all live shop workflows have passed end-to-end testing. Before a release, verify role permissions, mobile layouts, key transaction flows, daily opening/closing, backups and the production configuration.
