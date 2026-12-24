@@ -46,7 +46,7 @@ export async function askAssistant(question: string, conversationId?: string): P
   if (!profile?.company_id) return { ok: false, text: "Your Amezing account is not fully configured yet. Please contact the owner." };
   const companyId = profile.company_id;
 
-  const [{ data: repairs }, { data: inventory }, { data: customers }, { data: services }, { data: engineers }, { data: sales }, { data: debts }, { data: engineerTransactions }, { data: dashboard }] = await Promise.all([
+  const queryResults = await Promise.all([
     supabase.from("repairs").select("*").eq("company_id", companyId).order("created_at", { ascending: false }).limit(100),
     supabase.from("inventory").select("*").eq("company_id", companyId).order("quantity", { ascending: true }).limit(150),
     supabase.from("customers").select("*").eq("company_id", companyId).order("created_at", { ascending: false }).limit(120),
@@ -57,6 +57,21 @@ export async function askAssistant(question: string, conversationId?: string): P
     supabase.from("engineer_transactions").select("id,engineer_id,transaction_type,description,debit,credit,payment_method,transaction_date,notes,created_at").eq("company_id", companyId).order("transaction_date", { ascending: false }).limit(500),
     supabase.rpc("get_dashboard_summary"),
   ]);
+  const queryError = queryResults.find((result) => result.error)?.error;
+  if (queryError) {
+    console.error("Amezing Assistant data query error", queryError);
+    return { ok: false, text: "I couldn't read all the shop records needed for that answer. Please check your connection and access, then try again." };
+  }
+  const [repairsResult, inventoryResult, customersResult, servicesResult, engineersResult, salesResult, debtsResult, engineerTransactionsResult, dashboardResult] = queryResults;
+  const repairs = repairsResult.data;
+  const inventory = inventoryResult.data;
+  const customers = customersResult.data;
+  const services = servicesResult.data;
+  const engineers = engineersResult.data;
+  const sales = salesResult.data;
+  const debts = debtsResult.data;
+  const engineerTransactions = engineerTransactionsResult.data;
+  const dashboard = dashboardResult.data;
 
   const currentDate = todayInLagos();
   const salesRows = rows(sales), repairRows = rows(repairs), inventoryRows = rows(inventory), customerRows = rows(customers), engineerRows = rows(engineers), debtRows = rows(debts), engineerTransactionRows = rows(engineerTransactions);
