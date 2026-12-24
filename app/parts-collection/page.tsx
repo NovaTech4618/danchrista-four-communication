@@ -63,9 +63,10 @@ export default function PartsCollectionPage() {
   const [action, setAction] = useState<{ movement: Movement | OutstandingPart; type: "used" | "returned" } | null>(null);
   const [actionQty, setActionQty] = useState("1");
   const [actionNotes, setActionNotes] = useState("");
+  const [returnCondition, setReturnCondition] = useState<"normal" | "faulty">("normal");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const [activeView, setActiveView] = useState<"issue" | "outstanding" | "history">("issue");
+  const [activeView, setActiveView] = useState<"issue" | "outstanding" | "history" | "given" | "taken">("issue");
 
   async function load() {
     setLoading(true);
@@ -109,6 +110,7 @@ export default function PartsCollectionPage() {
   const replacements = movements.filter((m) => m.movement === "replacement");
   const returned = movements.filter((m) => m.movement === "returned");
   const used = movements.filter((m) => m.movement === "used");
+  const historyRows = activeView === "given" ? filtered.filter((m) => m.movement === "collected" || m.movement === "replacement") : activeView === "taken" ? filtered.filter((m) => m.movement === "returned") : filtered;
   const stillOut = outstanding.reduce((sum, row) => sum + row.quantity, 0);
   const hasAnyAvailablePart = items.some((item) => (item.item_type === "part" || item.category === "Phone Parts") && Number(item.quantity) > 0);
 
@@ -123,7 +125,7 @@ export default function PartsCollectionPage() {
     setMessage("");
     const result = action.type === "used"
       ? await engineerService.recordPartUsed(action.movement.engineer_id, action.movement.inventory_id, quantity, actionNotes || null)
-      : await engineerService.recordPartsIn(action.movement.engineer_id, action.movement.inventory_id, quantity, "normal", actionNotes || null);
+      : await engineerService.recordPartsIn(action.movement.engineer_id, action.movement.inventory_id, quantity, returnCondition, actionNotes || null);
     if (result.error) {
       setMessage(result.error.message || "Could not save this movement.");
     } else {
@@ -131,6 +133,7 @@ export default function PartsCollectionPage() {
       setAction(null);
       setActionNotes("");
       setActionQty("1");
+      setReturnCondition("normal");
       await load();
     }
     setSaving(false);
@@ -168,13 +171,15 @@ export default function PartsCollectionPage() {
         </section>
 
         <section aria-label="Parts workflow" className="rounded-2xl border border-[#dfe6df] bg-white p-2 shadow-sm">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <button type="button" onClick={() => setActiveView("issue")} aria-pressed={activeView === "issue"} className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${activeView === "issue" ? "bg-[#123b34] text-white shadow-sm" : "text-[#536660] hover:bg-[#f2f6f3]"}`}>
               <ArrowDownToLine className="size-4" /> Give out parts
             </button>
             <button type="button" onClick={() => setActiveView("outstanding")} aria-pressed={activeView === "outstanding"} className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${activeView === "outstanding" ? "bg-[#123b34] text-white shadow-sm" : "text-[#536660] hover:bg-[#f2f6f3]"}`}>
               <RotateCcw className="size-4" /> Outstanding ({stillOut})
             </button>
+            <button type="button" onClick={() => setActiveView("given")} aria-pressed={activeView === "given"} className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${activeView === "given" ? "bg-[#123b34] text-white shadow-sm" : "text-[#536660] hover:bg-[#f2f6f3]"}`}><ArrowDownToLine className="size-4" /> Given out record</button>
+            <button type="button" onClick={() => setActiveView("taken")} aria-pressed={activeView === "taken"} className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${activeView === "taken" ? "bg-[#123b34] text-white shadow-sm" : "text-[#536660] hover:bg-[#f2f6f3]"}`}><Undo2 className="size-4" /> Taken in record</button>
             <button type="button" onClick={() => setActiveView("history")} aria-pressed={activeView === "history"} className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${activeView === "history" ? "bg-[#123b34] text-white shadow-sm" : "text-[#536660] hover:bg-[#f2f6f3]"}`}>
               <ClipboardList className="size-4" /> Movement history
             </button>
@@ -242,12 +247,12 @@ export default function PartsCollectionPage() {
           </div>
         </section>}
 
-        {activeView === "history" && <section className="rounded-3xl border border-[#dfe6df] bg-white p-4 shadow-[0_10px_28px_rgba(18,59,52,0.05)]">
+        {(activeView === "history" || activeView === "given" || activeView === "taken") && <section className="rounded-3xl border border-[#dfe6df] bg-white p-4 shadow-[0_10px_28px_rgba(18,59,52,0.05)]">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#1d6a54]">Movement history</p>
-              <h2 className="mt-1 text-xl font-bold text-[#182a28]">Today's movement record</h2>
-              <p className="mt-1 text-sm text-[#74837e]">A date-filtered audit trail of parts collected, used, returned, and payment records. Open quantities are tracked separately above.</p>
+              <h2 className="mt-1 text-xl font-bold text-[#182a28]">{activeView === "given" ? "Parts given out" : activeView === "taken" ? "Parts taken in" : "All movement history"}</h2>
+              <p className="mt-1 text-sm text-[#74837e]">{activeView === "given" ? "A date-filtered record of parts issued to engineers and replacement parts." : activeView === "taken" ? "A date-filtered record of normal and faulty parts returned by engineers." : "A date-filtered audit trail of parts collected, used, returned, and payment records. Open quantities are tracked separately above."}</p>
             </div>
 
           </div>
@@ -262,14 +267,14 @@ export default function PartsCollectionPage() {
                 </thead>
                 <tbody>
                   {loading ? <tr><td colSpan={6} className="px-4 py-10 text-center text-[#87958f]">Loading daily record...</td></tr> :
-                  filtered.length === 0 ? <tr><td colSpan={6} className="px-4 py-10 text-center text-[#87958f]">No part movement recorded for this date.</td></tr> :
-                  filtered.map((m) => (
+                  historyRows.length === 0 ? <tr><td colSpan={6} className="px-4 py-10 text-center text-[#87958f]">No part movement recorded for this date.</td></tr> :
+                  historyRows.map((m) => (
                     <tr key={m.movement + m.id} className="border-t border-[#edf1ee]">
                       <td className="whitespace-nowrap px-4 py-3 text-[#74837e]">{new Date(m.created_at).toLocaleTimeString("en-NG", { timeZone: "Africa/Lagos", hour: "2-digit", minute: "2-digit" })}</td>
                       <td className="px-4 py-3 font-semibold text-[#182a28]">{m.engineer_name}</td>
                       <td className="px-4 py-3"><p className="font-semibold text-[#182a28]">{m.item?.item_name || "Unknown part"}</p><p className="text-xs text-[#87958f]">{[m.item?.brand, m.item?.compatible_models, m.item?.subcategory].filter(Boolean).join(" · ")}</p></td>
                       <td className="px-4 py-3 font-bold">{m.quantity}</td>
-                      <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${m.movement === "collected" ? "bg-amber-50 text-amber-700" : m.movement === "used" ? "bg-emerald-50 text-emerald-700" : m.movement === "returned" ? "bg-slate-100 text-slate-700" : m.movement === "replacement" ? "bg-violet-50 text-violet-700" : "bg-blue-50 text-blue-700"}`}>{movementLabel(m.movement)}</span></td>
+                      <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${m.movement === "collected" ? "bg-amber-50 text-amber-700" : m.movement === "used" ? "bg-emerald-50 text-emerald-700" : m.movement === "returned" ? "bg-slate-100 text-slate-700" : m.movement === "replacement" ? "bg-violet-50 text-violet-700" : "bg-blue-50 text-blue-700"}`}>{m.movement === "returned" ? `Returned · ${m.return_condition === "faulty" ? "Faulty" : "Normal"}` : movementLabel(m.movement)}</span></td>
                       <td className="px-4 py-3 text-right text-xs text-[#87958f]">{m.movement === "paid" ? "Payment only" : "See open items"}</td>
                     </tr>
                   ))}
@@ -285,7 +290,8 @@ export default function PartsCollectionPage() {
               <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#1d6a54]">Update movement</p><h2 className="mt-1 text-xl font-bold text-[#182a28]">{action.type === "used" ? "Mark part as used" : "Record part return"}</h2><p className="mt-1 text-sm text-[#74837e]">{action.movement.engineer_name} · {action.movement.item?.item_name || "Part"} · collected qty {action.movement.quantity}</p></div>
               <button type="button" onClick={() => setAction(null)} className="self-start rounded-lg px-3 py-2 text-sm font-bold text-[#74837e] hover:bg-white">Cancel</button>
             </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-[160px_1fr_auto]">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {action.type === "returned" && <label className="text-xs font-semibold text-[#53635d]">Condition<select value={returnCondition} onChange={(e) => setReturnCondition(e.target.value as "normal" | "faulty")} className="mt-1 h-11 w-full rounded-xl border border-[#dfe6df] bg-white px-3 text-sm"><option value="normal">Normal — return to stock</option><option value="faulty">Faulty — keep out of usable stock</option></select></label>}
               <input type="number" min="1" max={action.movement.quantity} value={actionQty} onChange={(e) => setActionQty(e.target.value)} className="h-11 rounded-xl border border-[#dfe6df] px-3 text-sm font-semibold" />
               <input value={actionNotes} onChange={(e) => setActionNotes(e.target.value)} placeholder="Optional note" className="h-11 rounded-xl border border-[#dfe6df] px-3 text-sm" />
               <button type="button" disabled={saving} onClick={() => void saveAction()} className="h-11 rounded-xl bg-[#1d6a54] px-5 text-sm font-bold text-white disabled:opacity-50">{saving ? "Saving..." : action.type === "used" ? "Confirm used" : "Confirm returned"}</button>

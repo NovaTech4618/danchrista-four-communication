@@ -142,6 +142,24 @@ async function callRpc<T>(
 }
 
 export const dailyClosingService = {
+  async getOldestOpenDate(): Promise<DailyClosingServiceResult<{ business_date: string }>> {
+    try {
+      const authError = await authorize();
+      if (authError) return { data: null, error: authError };
+      const result = await supabase
+        .from("daily_closings")
+        .select("business_date")
+        .eq("status", "open")
+        .order("business_date", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (result.error) return { data: null, error: normalizeError(result.error, "Unable to check unfinished shop days.") };
+      return { data: result.data, error: null };
+    } catch (error) {
+      return { data: null, error: normalizeError(error, "Unable to check unfinished shop days.") };
+    }
+  },
+
   async getByDate(businessDate: string): Promise<DailyClosingServiceResult> {
     const dateError = validateBusinessDate(businessDate);
     if (dateError) return { data: null, error: dateError };

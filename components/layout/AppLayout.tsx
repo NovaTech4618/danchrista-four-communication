@@ -6,6 +6,7 @@ import Header from "./Header";
 import { getCurrentSession, supabase } from "@/lib/supabase";
 import { DEFAULT_ROLE_PATH, hasPermission, permissionForPath } from "@/lib/permissions";
 import { staffService } from "@/services/staffService";
+import { getCompanyTimezone } from "@/lib/businessTime";
 import { AmezingLogo } from "@/components/brand/AmezingLogo";
 import MobileNav from "@/components/layout/MobileNav";
 
@@ -25,11 +26,29 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       if (!session?.user) { router.replace("/login"); return; }
       setCheckingAuth(false);
       const requiredPermission = permissionForPath(pathname);
-      if (!requiredPermission) { setCheckingAccess(false); return; }
       const roleResult = await staffService.getMyRole();
       if (!mounted) return;
       if (roleResult.error || !roleResult.data) { await supabase.auth.signOut(); router.replace("/login"); return; }
-      if (!hasPermission(roleResult.data, requiredPermission)) { router.replace(DEFAULT_ROLE_PATH[roleResult.data]); return; }
+      if (requiredPermission && !hasPermission(roleResult.data, requiredPermission)) { router.replace(DEFAULT_ROLE_PATH[roleResult.data]); return; }
+
+      // A new business date must begin with an explicit shop opening.
+      // Do not interrupt staff who lack the daily-closing permission.
+      if (pathname !== "/reports/daily-closing" && hasPermission(roleResult.data, "daily_closing")) {
+        const timezone = await getCompanyTimezone();
+        const dateParts = new Intl.DateTimeFormat("en-CA", {
+          timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit",
+        }).formatToParts(new Date());
+        const businessDate = `${dateParts.find((part) => part.type === "year")?.value ?? "1970"}-${dateParts.find((part) => part.type === "month")?.value ?? "01"}-${dateParts.find((part) => part.type === "day")?.value ?? "01"}`;
+        const [todayResult, unfinishedResult] = await Promise.all([
+          supabase.from("daily_closings").select("id,status").eq("business_date", businessDate).maybeSingle(),
+          supabase.from("daily_closings").select("id").eq("status", "open").lt("business_date", businessDate).limit(1).maybeSingle(),
+        ]);
+        if (!mounted) return;
+        if (todayResult.error || unfinishedResult.error || !todayResult.data || todayResult.data.status !== "open" || unfinishedResult.data) {
+          router.replace("/reports/daily-closing");
+          return;
+        }
+      }
       setCheckingAccess(false);
     };
 

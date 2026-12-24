@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Plus, Package, HandCoins, ShoppingCart, Wrench, ArrowLeftRight, Wallet, UserRound, X, History } from "lucide-react";
+import { Home, Plus, Package, HandCoins, ShoppingCart, Wrench, ArrowLeftRight, Wallet, UserRound, X, History, Bot, Users, ClipboardList } from "lucide-react";
 import { hasPermission } from "@/lib/permissions";
 import { staffService } from "@/services/staffService";
 import type { StaffRole } from "@/types/staff";
@@ -22,6 +22,9 @@ const actions = [
   { label: "Parts movement", detail: "Issue or return parts", href: "/parts-collection", permission: "inventory" as const, icon: ArrowLeftRight },
   { label: "Daily expenses", detail: "Record shop expenses", href: "/reports/daily-closing", permission: "daily_closing" as const, icon: Wallet },
   { label: "Engineer accounts", detail: "Work and balances", href: "/engineers", permission: "engineers" as const, icon: UserRound },
+  { label: "Shop assistant", detail: "Daily briefing and shop questions", href: "/assistant", permission: "assistant" as const, icon: Bot },
+  { label: "Customer records", detail: "Find customer details and history", href: "/customers", permission: "customers" as const, icon: Users },
+  { label: "Invoices & receipts", detail: "View issued invoices and receipts", href: "/invoices", permission: "invoices" as const, icon: ClipboardList },
 ];
 
 export default function MobileNav() {

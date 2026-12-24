@@ -486,7 +486,7 @@ export default function EngineersPage() {
                         </div>
                         <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
                           <Badge variant={engineer.status === "active" ? "secondary" : "outline"} className="capitalize">{engineer.status}</Badge>
-                          <span>{Number(balance?.total_debit ?? 0) > 0 ? `${money(Number(balance?.total_debit))} debits` : "No activity"}</span>
+                          <span className="flex flex-wrap justify-end gap-x-3 gap-y-1 text-[11px]"><span>Given: {money(Number(balance?.total_debit ?? 0))}</span><span>Paid/credited: {money(Number(balance?.total_credit ?? 0))}</span><span className={owing ? "font-bold text-rose-600" : "font-semibold text-emerald-700"}>{owing ? "Engineer owes" : Number(balance?.balance ?? 0) < 0 ? "Shop owes" : "Settled"}: {money(Math.abs(Number(balance?.balance ?? 0)))}</span></span>
                         </div>
                       </button>
                       <div className="flex shrink-0 gap-1.5">
@@ -515,9 +515,14 @@ export default function EngineersPage() {
                       <p className="text-sm text-slate-500">{selectedEngineer.phone || "No phone number"}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Engineer owes</p>
+                      <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{Number(selectedBalance?.balance ?? 0) > 0 ? "Engineer owes shop" : Number(selectedBalance?.balance ?? 0) < 0 ? "Shop owes engineer" : "Account settled"}</p>
                       <p className={`font-heading text-2xl font-bold ${Number(selectedBalance?.balance ?? 0) > 0 ? "text-rose-600" : "text-slate-950"}`}>{money(Number(selectedBalance?.balance ?? 0))}</p>
                     </div>
+                  </div>
+                  <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Total debits</p><p className="mt-1 font-heading text-lg font-bold text-slate-900">{money(Number(selectedBalance?.total_debit ?? 0))}</p><p className="text-[11px] text-slate-500">Parts, work and charges</p></div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Total credits / paid</p><p className="mt-1 font-heading text-lg font-bold text-emerald-700">{money(Number(selectedBalance?.total_credit ?? 0))}</p><p className="text-[11px] text-slate-500">Returns, payments and credits</p></div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Net account balance</p><p className="mt-1 font-heading text-lg font-bold text-slate-900">{money(Math.abs(Number(selectedBalance?.balance ?? 0)))}</p><p className="text-[11px] text-slate-500">{Number(selectedBalance?.balance ?? 0) > 0 ? "Engineer owes shop" : Number(selectedBalance?.balance ?? 0) < 0 ? "Shop owes engineer" : "Fully settled"}</p></div>
                   </div>
                   <div className="mt-4 flex flex-wrap gap-2">
                     <Button size="sm" onClick={() => setAction("parts")}>Give parts</Button>

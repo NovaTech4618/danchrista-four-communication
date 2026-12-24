@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Boxes, ChevronDown, ClipboardList, HandCoins, Home, LogOut, MessageCircle, Package, Search, Settings, ShoppingCart, Users, Wrench, UserRound, Landmark } from "lucide-react";
+import { BarChart3, Bot, Boxes, ChevronDown, ClipboardList, HandCoins, Home, LogOut, MessageCircle, Package, Search, Settings, ShoppingCart, Users, Wrench, UserRound, Landmark, Wallet } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { staffService } from "@/services/staffService";
 import { companyService } from "@/services/companyService";
@@ -24,18 +24,39 @@ const groups: { label: string; items: NavItem[] }[] = [
   { label: "Shop records", items: [
     { title: "Sales", url: "/sales", icon: ShoppingCart, permission: "sales" },
     { title: "Repairs", url: "/repairs", icon: Wrench, permission: "repairs" },
+    { title: "Customers", url: "/customers", icon: Users, permission: "customers" },
+    { title: "Devices", url: "/devices", icon: Package, permission: "repairs" },
+    { title: "Invoices & Receipts", url: "/invoices", icon: ClipboardList, permission: "invoices" },
+    { title: "Customer Requests", url: "/customer-requests", icon: MessageCircle, permission: "customers" },
+    { title: "Technical Services", url: "/technical-services", icon: Wrench, permission: "repairs" },
     { title: "Owed & Owing", url: "/owed-owing", icon: HandCoins, permission: "outstanding" },
+  ] },
+  { label: "Stock & finance", items: [
+    { title: "Supplier Payables", url: "/inventory/suppliers", icon: Landmark, permission: "suppliers" },
+    { title: "Money Movement", url: "/finance", icon: Landmark, permission: "payments" },
+    { title: "People Amezing Owes", url: "/credit", icon: HandCoins, permission: "payments" },
+    { title: "Parts Credit", url: "/parts-credit", icon: Package, permission: "payments" },
+    { title: "Expenses", url: "/expenses", icon: Wallet, permission: "expenses" },
+    { title: "Stock History", url: "/inventory/movements", icon: ClipboardList, permission: "profit" },
+    { title: "Accessories & Gadgets", url: "/inventory/accessories", icon: Package, permission: "inventory" },
   ] },
   { label: "Owner tools", items: [
     { title: "Reports", url: "/reports", icon: BarChart3, permission: "profit" },
     { title: "Accounts", url: "/accounts", icon: Landmark, permission: "profit" },
     { title: "Daily Closing", url: "/reports/daily-closing", icon: ClipboardList, permission: "daily_closing" },
     { title: "Alerts", url: "/alerts", icon: Boxes, permission: "profit" },
+    { title: "Activity History", url: "/activity", icon: ClipboardList, permission: "staff" },
+    { title: "Audit Log", url: "/audit", icon: ClipboardList, permission: "staff" },
   ] },
   { label: "People & tools", items: [
     { title: "Staff", url: "/staff", icon: Users, permission: "staff" },
+    { title: "Engineer Work", url: "/engineer-workflow", icon: Wrench, permission: "engineer_work" },
+    { title: "Technician Ledger", url: "/technician-ledger", icon: ClipboardList, permission: "engineers" },
+    { title: "Support Tickets", url: "/tickets", icon: MessageCircle, permission: "repairs" },
+    { title: "Shop Assistant", url: "/assistant", icon: Bot, permission: "assistant" },
     { title: "WhatsApp", url: "/whatsapp", icon: MessageCircle, permission: "whatsapp" },
     { title: "Search", url: "/search", icon: Search, permission: "search" },
+    { title: "Help & Support", url: "/help", icon: ClipboardList, permission: "help" },
   ] },
 ];
 

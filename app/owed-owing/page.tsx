@@ -39,10 +39,23 @@ export default function OwedOwingPage() {
 
   const load = async () => {
     setLoading(true);
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 1);
+    // The shop's business day is always Africa/Lagos, regardless of a staff device timezone.
+    const businessDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Lagos",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    const [year, month, day] = businessDate.split("-").map(Number);
+    const nextDate = new Date(Date.UTC(year, month - 1, day + 1, 12));
+    const nextBusinessDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Lagos",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(nextDate);
+    const start = new Date(`${businessDate}T00:00:00+01:00`);
+    const end = new Date(`${nextBusinessDate}T00:00:00+01:00`);
 
     const [c, e, eb, s, f, ft, sp] = await Promise.all([
       businessOperationsService.getCustomerBalances(),
@@ -87,7 +100,7 @@ export default function OwedOwingPage() {
     return tab === "owed" ? [...customerRows, ...engineerRows] : supplierRows;
   }, [customers, engineers, engineerBalances, suppliers, followupMap, tab]);
 
-  const filtered = rows.filter(r => `${r.name} ${r.phone ?? ""} ${r.detail}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const filtered = rows.filter(r => `${r.name} ${r.phone ?? ""} ${r.detail}`.toLowerCase().includes(search.trim().toLowerCase())).sort((a, b) => b.balance - a.balance);
   const collected = moneyRows.filter(x => x.direction === "in").reduce((n, x) => n + Number(x.amount), 0);
   const financialOut = moneyRows.filter(x => x.direction === "out").reduce((n, x) => n + Number(x.amount), 0);
   const supplierOut = supplierPayments.reduce((n, x) => n + Number(x.amount), 0);
@@ -176,13 +189,13 @@ export default function OwedOwingPage() {
     </div>
 
     <section className="overflow-hidden rounded-2xl border border-[#dfe6df] bg-white">
-      <div className="border-b border-[#edf0ed] p-5"><div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-[#eef5f1] text-[#1d6a54]"><Wallet className="size-5" /></div><div><h2 className="font-heading text-lg font-bold text-[#182a28]">{tab === "owed" ? "Individual balances" : "People we owe"}</h2><p className="mt-1 text-xs text-[#74837e]">{tab === "owed" ? "The balance for each customer and engineer is calculated from real transactions." : "Supplier and other payable balances are calculated from their payable records and payments."}</p></div></div></div>
+      <div className="border-b border-[#edf0ed] p-5"><div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-[#eef5f1] text-[#1d6a54]"><Wallet className="size-5" /></div><div><h2 className="font-heading text-lg font-bold text-[#182a28]">{tab === "owed" ? "Individual balances" : "People we owe"}</h2><p className="mt-1 text-xs text-[#74837e]">{tab === "owed" ? "The balance for each customer and engineer is calculated from real transactions." : "Supplier and other payable balances are calculated from their payable records and payments."}</p><p className="mt-2 text-xs font-semibold text-[#1d6a54]">Ranked by highest outstanding balance · {filtered.length} account(s)</p></div></div></div>
       <div className="space-y-3 p-3 sm:p-4 lg:hidden">
-        {filtered.map((r) => {
+        {filtered.map((r, index) => {
           const alert = r.enabled && r.threshold > 0 && r.balance >= r.threshold;
           return <article key={`${r.kind}:${r.id}`} className="rounded-xl border border-[#e7ece8] bg-white p-4">
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0"><p className="truncate text-sm font-bold text-[#183b34]">{r.name}</p><p className="mt-1 text-xs text-[#8b918e]">{r.phone || "No phone"} · {r.detail}</p></div>
+              <div className="min-w-0"><div className="flex items-center gap-2"><span className="rounded-md bg-[#eef5f1] px-2 py-1 text-[10px] font-bold text-[#1d6a54]">#{index + 1}</span><p className="truncate text-sm font-bold text-[#183b34]">{r.name}</p></div><p className="mt-1 text-xs text-[#8b918e]">{r.phone || "No phone"} · {r.detail}</p></div>
               <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${alert ? "bg-amber-50 text-amber-700" : "bg-[#eef5f1] text-[#1d6a54]"}`}>{alert ? "Follow up" : r.kind}</span>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2">
@@ -199,7 +212,7 @@ export default function OwedOwingPage() {
           </article>;
         })}
       </div>
-      <div className="hidden overflow-x-auto lg:block"><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-[#f7f8f5] text-xs text-[#74837e]"><tr><th className="px-5 py-3">Person</th><th className="px-5 py-3">What it is</th><th className="px-5 py-3">Owed</th><th className="px-5 py-3">Paid</th><th className="px-5 py-3">Balance</th><th className="px-5 py-3">Message limit</th><th className="px-5 py-3">History</th><th /></tr></thead><tbody>{filtered.map(r => { const alert = r.enabled && r.threshold > 0 && r.balance >= r.threshold; return <tr key={`${r.kind}:${r.id}`} className="border-t border-[#edf0ed]"><td className="px-5 py-4"><p className="font-bold text-[#183b34]">{r.name}</p><p className="text-[11px] text-[#8b918e]">{r.phone || "No phone"}</p></td><td className="px-5 py-4 text-[#53635d]">{r.detail}</td><td className="px-5 py-4">{money(r.owed)}</td><td className="px-5 py-4 text-emerald-700">{money(r.paid)}</td><td className="px-5 py-4 font-bold text-amber-700">{money(r.balance)}</td><td className="px-5 py-4">{r.threshold > 0 ? <span className={`font-semibold ${alert ? "text-amber-700" : "text-[#53635d]"}`}>{money(r.threshold)}{alert ? " · Alert" : ""}</span> : <button onClick={() => { setThresholdTarget(r); setThresholdInput(""); }} className="text-xs font-bold text-[#1d6a54] hover:underline">Set limit</button>}</td><td className="px-5 py-4"><button onClick={() => void openHistory(r)} className="inline-flex items-center gap-1 text-xs font-bold text-[#1d6a54] hover:underline"><History className="size-3.5" />History</button></td><td className="px-5 py-4"><div className="flex gap-2">{r.phone && <button onClick={() => messagePerson(r)} className="inline-flex items-center gap-1 rounded-lg border border-[#dfe6df] px-3 py-2 text-xs font-bold text-[#53635d]"><MessageCircle className="size-3.5" />Message</button>}<button onClick={() => { setThresholdTarget(r); setThresholdInput(String(r.threshold || "")); }} className="rounded-lg bg-[#123b34] px-3 py-2 text-xs font-bold text-white">{r.threshold > 0 ? "Edit limit" : "Set limit"}</button></div></td></tr>; })}</tbody></table></div>
+      <div className="hidden overflow-x-auto lg:block"><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-[#f7f8f5] text-xs text-[#74837e]"><tr><th className="px-5 py-3">Person</th><th className="px-5 py-3">What it is</th><th className="px-5 py-3">Owed</th><th className="px-5 py-3">Paid</th><th className="px-5 py-3">Balance</th><th className="px-5 py-3">Message limit</th><th className="px-5 py-3">History</th><th /></tr></thead><tbody>{filtered.map((r, index) => { const alert = r.enabled && r.threshold > 0 && r.balance >= r.threshold; return <tr key={`${r.kind}:${r.id}`} className="border-t border-[#edf0ed]"><td className="px-5 py-4"><div className="flex items-center gap-2"><span className="rounded-md bg-[#eef5f1] px-2 py-1 text-[10px] font-bold text-[#1d6a54]">#{index + 1}</span><p className="font-bold text-[#183b34]">{r.name}</p></div><p className="text-[11px] text-[#8b918e]">{r.phone || "No phone"}</p></td><td className="px-5 py-4 text-[#53635d]">{r.detail}</td><td className="px-5 py-4">{money(r.owed)}</td><td className="px-5 py-4 text-emerald-700">{money(r.paid)}</td><td className="px-5 py-4 font-bold text-amber-700">{money(r.balance)}</td><td className="px-5 py-4">{r.threshold > 0 ? <span className={`font-semibold ${alert ? "text-amber-700" : "text-[#53635d]"}`}>{money(r.threshold)}{alert ? " · Alert" : ""}</span> : <button onClick={() => { setThresholdTarget(r); setThresholdInput(""); }} className="text-xs font-bold text-[#1d6a54] hover:underline">Set limit</button>}</td><td className="px-5 py-4"><button onClick={() => void openHistory(r)} className="inline-flex items-center gap-1 text-xs font-bold text-[#1d6a54] hover:underline"><History className="size-3.5" />History</button></td><td className="px-5 py-4"><div className="flex gap-2">{r.phone && <button onClick={() => messagePerson(r)} className="inline-flex items-center gap-1 rounded-lg border border-[#dfe6df] px-3 py-2 text-xs font-bold text-[#53635d]"><MessageCircle className="size-3.5" />Message</button>}<button onClick={() => { setThresholdTarget(r); setThresholdInput(String(r.threshold || "")); }} className="rounded-lg bg-[#123b34] px-3 py-2 text-xs font-bold text-white">{r.threshold > 0 ? "Edit limit" : "Set limit"}</button></div></td></tr>; })}</tbody></table></div>
       {filtered.length === 0 && <div className="p-10 text-center text-sm text-[#74837e]">{loading ? "Loading accounts…" : "No outstanding balances here."}</div>}
     </section>
 
