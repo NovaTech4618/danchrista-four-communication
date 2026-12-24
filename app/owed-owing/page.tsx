@@ -39,10 +39,23 @@ export default function OwedOwingPage() {
 
   const load = async () => {
     setLoading(true);
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 1);
+    // The shop's business day is always Africa/Lagos, regardless of a staff device timezone.
+    const businessDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Lagos",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    const [year, month, day] = businessDate.split("-").map(Number);
+    const nextDate = new Date(Date.UTC(year, month - 1, day + 1, 12));
+    const nextBusinessDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Lagos",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(nextDate);
+    const start = new Date(`${businessDate}T00:00:00+01:00`);
+    const end = new Date(`${nextBusinessDate}T00:00:00+01:00`);
 
     const [c, e, eb, s, f, ft, sp] = await Promise.all([
       businessOperationsService.getCustomerBalances(),
