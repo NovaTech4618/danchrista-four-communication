@@ -39,13 +39,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit",
         }).formatToParts(new Date());
         const businessDate = `${dateParts.find((part) => part.type === "year")?.value ?? "1970"}-${dateParts.find((part) => part.type === "month")?.value ?? "01"}-${dateParts.find((part) => part.type === "day")?.value ?? "01"}`;
-        const { data: todayClosing, error: closingError } = await supabase
-          .from("daily_closings")
-          .select("id,status")
-          .eq("business_date", businessDate)
-          .maybeSingle();
+        const [todayResult, unfinishedResult] = await Promise.all([
+          supabase.from("daily_closings").select("id,status").eq("business_date", businessDate).maybeSingle(),
+          supabase.from("daily_closings").select("id").eq("status", "open").lt("business_date", businessDate).limit(1).maybeSingle(),
+        ]);
         if (!mounted) return;
-        if (!closingError && !todayClosing) {
+        if ((!todayResult.error && !todayResult.data) || (!unfinishedResult.error && unfinishedResult.data)) {
           router.replace("/reports/daily-closing");
           return;
         }
