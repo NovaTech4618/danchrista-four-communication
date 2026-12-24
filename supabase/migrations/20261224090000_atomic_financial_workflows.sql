@@ -102,6 +102,9 @@ declare
   v_company uuid;
   v_branch uuid;
   v_status text;
+  v_agreed numeric(14,2);
+  v_item_count integer;
+  v_new_agreed numeric(14,2);
   v_line_total numeric(14,2);
   v_item_id uuid;
   v_paid numeric(14,2);
@@ -117,7 +120,7 @@ begin
   v_line_total := round(p_quantity * p_unit_value, 2);
   if v_line_total <= 0 then raise exception 'Item value must be greater than zero'; end if;
 
-  select branch_id, status into v_branch, v_status
+  select branch_id, status, agreed_amount into v_branch, v_status, v_agreed
   from public.supplier_payables
   where id = p_payable_id and company_id = v_company
   for update;
@@ -127,18 +130,24 @@ begin
     raise exception 'Branch access denied';
   end if;
 
+  select count(*)::integer into v_item_count
+  from public.supplier_payable_items
+  where company_id = v_company and payable_id = p_payable_id;
+
   insert into public.supplier_payable_items(company_id, payable_id, item_name, quantity, unit_value)
   values (v_company, p_payable_id, trim(p_item_name), p_quantity, p_unit_value)
   returning id into v_item_id;
+
+  v_new_agreed := v_agreed + case when v_item_count = 0 then 0 else v_line_total end;
 
   select coalesce(sum(amount),0)::numeric(14,2) into v_paid
   from public.supplier_payable_payments
   where company_id = v_company and payable_id = p_payable_id;
 
   update public.supplier_payables
-  set agreed_amount = agreed_amount + v_line_total,
+  set agreed_amount = v_new_agreed,
       status = case
-        when v_paid >= agreed_amount + v_line_total then 'paid'
+        when v_paid >= v_new_agreed then 'paid'
         when v_paid > 0 then 'part_paid'
         else 'open'
       end,
