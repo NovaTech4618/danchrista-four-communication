@@ -113,10 +113,13 @@ export default function DailyClosingPage() {
       const zone = await getCompanyTimezone();
       const role = await staffService.getMyRole();
       if (!active) return;
-      const date = todayInTimezone(zone);
+      const today = todayInTimezone(zone);
+      const unfinished = await dailyClosingService.getOldestOpenDate();
+      const date = unfinished.data?.business_date ?? today;
       setTimezone(zone); setBusinessDate(date);
       setIsOwner(role.data === "owner");
       setCanReopen(hasPermission(role.data, "daily_closing") && role.data === "owner");
+      if (unfinished.error) setError(unfinished.error.message);
       await load(date);
     })();
     return () => { active = false; };
