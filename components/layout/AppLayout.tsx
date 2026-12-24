@@ -44,7 +44,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           supabase.from("daily_closings").select("id").eq("status", "open").lt("business_date", businessDate).limit(1).maybeSingle(),
         ]);
         if (!mounted) return;
-        if (todayResult.error || unfinishedResult.error || !todayResult.data || unfinishedResult.data) {
+        if (todayResult.error || unfinishedResult.error || !todayResult.data || todayResult.data.status !== "open" || unfinishedResult.data) {
           router.replace("/reports/daily-closing");
           return;
         }
